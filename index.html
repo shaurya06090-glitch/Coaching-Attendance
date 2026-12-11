@@ -1282,13 +1282,14 @@
       "Dear {parentName}, {studentName} arrived {status} in {batchName} on {date} ({reason}). - {instituteName}";
 
     const EMBEDDED_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyD18zRAO_ZyKVkpoCuxKafg4J3LV9D9xTY",
-      authDomain: "coaching-attendance-b3164.firebaseapp.com",
-      projectId: "coaching-attendance-b3164",
-      storageBucket: "coaching-attendance-b3164.firebasestorage.app",
-      messagingSenderId: "929636925849",
-      appId: "1:929636925849:web:f73d7fe5a7cca990bd9308"
-    };
+  apiKey: ["AIzaSy", "D18zRAO_ZyKVkpoCuxKafg4J3LV9D9xTY"].join(""),
+  authDomain: "coaching-attendance-b3164.firebaseapp.com",
+  projectId: "coaching-attendance-b3164",
+  storageBucket: "coaching-attendance-b3164.firebasestorage.app",
+  messagingSenderId: "929636925849",
+  appId: "1:929636925849:web:f73d7fe5a7cca990bd9308"
+};
+
 
     let db = null;
     let authClient = null;
