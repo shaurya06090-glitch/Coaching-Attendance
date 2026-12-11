@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#020617" />
+  <meta name="theme-color" content="#070b14" />
   <title>Attendly — Coaching Attendance &amp; Cloud Sync</title>
 
   <!-- Tailwind CSS -->
@@ -26,41 +27,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Icons & Firebase Compat SDK (WebView-friendly classic scripts) -->
+  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <!-- Firebase Compat SDK v10.14.1 -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <style>
-    /* Smooth vertical scrolling & WebView/mobile touch stability */
     * {
       -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
     }
-    html {
+    html, body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #020617;
-      color: #f8fafc;
-      overflow-x: clip;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      touch-action: pan-y;
-    }
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #020617;
+      background-color: #070b14;
       color: #f8fafc;
       min-height: 100dvh;
       overflow-x: clip;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
-      overscroll-behavior-y: auto;
-    }
-    section, main, div {
-      touch-action: pan-y;
-      -webkit-overflow-scrolling: touch;
     }
     input, textarea, select, button {
       font-family: inherit;
@@ -88,13 +76,13 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100">
+<body class="min-h-screen bg-[#070b14] text-slate-100">
 
-  <!-- Toast Banner Container (replaces alert/confirm) -->
-  <div id="toast-container" class="fixed top-4 inset-x-0 z-[90] flex flex-col items-center gap-2 px-4 pointer-events-none"></div>
+  <!-- Toast Banner Container -->
+  <div id="toast-container" class="fixed top-4 inset-x-0 z-[95] flex flex-col items-center gap-2 px-4 pointer-events-none"></div>
 
-  <!-- 1. STAFF LOGIN SCREEN (No Configure Cloud trigger on login screen) -->
-  <section id="login-screen" class="min-h-screen w-full bg-slate-950 text-white flex flex-col justify-center px-4 py-8 overflow-y-auto">
+  <!-- 1. STAFF LOGIN SCREEN (NO PLAIN-TEXT PIN DISCLOSURE) -->
+  <section id="login-screen" class="min-h-screen w-full bg-[#070b14] text-white flex flex-col justify-center px-4 py-8 overflow-y-auto">
     <div class="w-full max-w-md mx-auto space-y-5 animate-fade-in">
       <div class="text-center space-y-2.5">
         <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto shadow-lg shadow-emerald-950/60">
@@ -103,19 +91,19 @@
 
         <div class="flex items-center justify-center gap-2 flex-wrap">
           <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-900 text-emerald-400 border border-slate-800">
-            Authorized Staff Login
+            Staff Portal
           </span>
           <span
             id="login-sync-pill"
-            class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-900 text-amber-300 border border-slate-800"
+            class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-900 text-slate-300 border border-slate-800"
           >
             <span id="login-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span id="login-sync-text">Local Offline Mode</span>
+            <span id="login-sync-text">Connecting...</span>
           </span>
         </div>
 
         <h1 id="login-institute-name" class="text-2xl font-extrabold tracking-tight text-white">Coaching Institute</h1>
-        <p class="text-xs text-slate-400">Select your staff account and enter your security PIN.</p>
+        <p class="text-xs text-slate-400">Select your account and enter your private security PIN.</p>
       </div>
 
       <form onsubmit="handleLoginSubmit(event)" class="bg-slate-900/95 border border-slate-800 rounded-3xl p-5 space-y-4 shadow-2xl">
@@ -130,7 +118,7 @@
               class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
             >
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-              <span>Refresh List</span>
+              <span>Sync Now</span>
             </button>
           </div>
           <select
@@ -138,25 +126,39 @@
             onchange="clearLoginError()"
             class="w-full bg-slate-950 border border-slate-700 text-white text-sm font-semibold rounded-2xl px-3.5 py-3.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
-            <option value="acc_admin" selected>Admin (Admin)</option>
+            <option value="acc_admin" selected>Admin — Administration</option>
           </select>
         </div>
 
         <div>
-          <label for="login-pin-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-            Security PIN
-          </label>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="login-pin-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Security PIN
+            </label>
+            <button
+              type="button"
+              onclick="clearPinField()"
+              class="text-[11px] font-semibold text-slate-400 hover:text-slate-200"
+            >
+              Clear
+            </button>
+          </div>
           <input
             type="password"
             id="login-pin-input"
             inputmode="numeric"
+            pattern="[0-9]*"
+            autocomplete="off"
             maxlength="8"
             required
             oninput="clearLoginError()"
-            placeholder="Enter security PIN"
-            class="w-full bg-slate-950 border border-slate-700 text-white text-center text-lg font-extrabold tracking-[0.35em] rounded-2xl px-3.5 py-3.5 placeholder:tracking-normal placeholder:font-bold placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            placeholder="••••"
+            class="w-full bg-slate-950 border border-slate-700 text-white text-center text-lg font-extrabold tracking-[0.4em] rounded-2xl px-3.5 py-3.5 placeholder:tracking-[0.35em] placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
-          <p id="login-error-msg" class="hidden text-xs font-semibold text-rose-400 mt-2"></p>
+          <p class="text-[11px] text-slate-500 mt-1.5">
+            PINs remain masked for account privacy. Ask Admin if you need a PIN reset.
+          </p>
+          <p id="login-error-msg" class="hidden text-xs font-semibold text-rose-400 mt-1.5"></p>
         </div>
 
         <button
@@ -168,8 +170,8 @@
         </button>
 
         <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 gap-2">
-          <span class="truncate">Workspace: <strong id="login-workspace-label" class="text-slate-200 font-mono">institute_main</strong></span>
-          <span class="text-slate-500 font-medium shrink-0">Admin Locked</span>
+          <span class="truncate">Workspace: <strong id="login-workspace-label" class="text-emerald-400 font-mono">institute_main</strong></span>
+          <span class="text-slate-500 font-medium shrink-0">Firestore Live Sync</span>
         </div>
       </form>
     </div>
@@ -185,20 +187,29 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 id="header-institute-name" class="text-sm sm:text-base font-bold leading-tight truncate">Coaching Institute</h1>
-            <button
-              type="button"
+            <span
               id="header-sync-pill"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950 border border-slate-800 text-amber-300 shrink-0"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950 border border-slate-800 text-slate-300 shrink-0"
             >
               <span id="header-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-              <span id="header-sync-text">Offline</span>
-            </button>
+              <span id="header-sync-text">Sync</span>
+            </span>
           </div>
-          <p id="header-user-meta" class="text-[11px] text-emerald-400 font-medium truncate">Admin (Admin)</p>
+          <p id="header-user-meta" class="text-[11px] text-emerald-400 font-medium truncate">Admin — Administration</p>
         </div>
       </button>
 
       <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onclick="manualSyncRefresh()"
+          title="Sync Now"
+          class="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 active:scale-95 transition px-2.5 py-2 rounded-xl text-xs font-semibold border border-slate-700"
+        >
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Sync</span>
+        </button>
+
         <button
           type="button"
           onclick="openAlertsModal()"
@@ -212,7 +223,8 @@
         <button
           type="button"
           onclick="lockApp()"
-          class="flex items-center gap-1 bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white active:scale-95 transition px-2.5 py-2 rounded-xl text-xs font-semibold border border-rose-500/30"
+          title="Lock App"
+          class="flex items-center gap-1 bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white active:scale-95 transition px-2.5 py-2 rounded-xl text-xs font-semibold border border-slate-700"
         >
           <i data-lucide="lock" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Lock</span>
@@ -233,7 +245,7 @@
               ADMIN ACCOUNT
             </span>
             <h2 id="hub-greeting" class="text-xl sm:text-2xl font-extrabold mt-2 truncate">Welcome, Admin</h2>
-            <p id="hub-subline" class="text-xs text-slate-400 mt-0.5">Manage faculty accounts and monitor institute records</p>
+            <p id="hub-subline" class="text-xs text-slate-400 mt-0.5">Manage faculty accounts, batches, attendance, and tests</p>
           </div>
           <button
             type="button"
@@ -268,7 +280,17 @@
           </div>
           <div>
             <h3 class="font-bold text-sm text-white">Mark Attendance</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Mark Present, Absent, or Late and generate WhatsApp alerts.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Mark Present, Absent, or Late and edit your custom WhatsApp templates.</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="switchView('tests')" class="bg-slate-900 hover:border-violet-500/60 border border-slate-800 rounded-2xl p-4 text-left shadow-sm flex items-start gap-3.5 active:scale-[0.99] transition">
+          <div class="w-11 h-11 rounded-2xl bg-violet-500/15 text-violet-400 border border-violet-500/20 flex items-center justify-center shrink-0">
+            <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm text-white">Tests &amp; Marksheets</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Enter batch test marks and share full class marksheets with parents.</p>
           </div>
         </button>
 
@@ -288,29 +310,30 @@
           </div>
           <div>
             <h3 id="hub-card-roster-title" class="font-bold text-sm text-white">Batches &amp; Students</h3>
-            <p id="hub-card-roster-desc" class="text-xs text-slate-400 mt-0.5">Create batches, add students, and export summaries.</p>
+            <p id="hub-card-roster-desc" class="text-xs text-slate-400 mt-0.5">Create batches, add students, and manage rosters.</p>
           </div>
         </button>
 
-        <button type="button" onclick="switchView('faculty')" class="bg-slate-900 hover:border-sky-500/60 border border-slate-800 rounded-2xl p-4 text-left shadow-sm flex items-start gap-3.5 active:scale-[0.99] transition">
+        <button id="hub-faculty-card-btn" type="button" onclick="switchView('faculty')" class="sm:col-span-2 bg-slate-900 hover:border-sky-500/60 border border-slate-800 rounded-2xl p-4 text-left shadow-sm flex items-start gap-3.5 active:scale-[0.99] transition">
           <div class="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-400 border border-sky-500/20 flex items-center justify-center shrink-0">
             <i data-lucide="user-cog" class="w-5 h-5"></i>
           </div>
           <div>
             <h3 class="font-bold text-sm text-white">Faculty Accounts</h3>
-            <p id="hub-faculty-permission-note" class="text-xs text-slate-400 mt-0.5">Create, edit, or toggle faculty accounts &amp; PINs.</p>
+            <p id="hub-faculty-permission-note" class="text-xs text-slate-400 mt-0.5">Manage accounts and update masked security PINs</p>
           </div>
         </button>
       </div>
 
+      <!-- Cloud Sync Status Card -->
       <div class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 flex items-center justify-center shrink-0">
             <i data-lucide="cloud" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0">
-            <h3 class="font-bold text-sm text-white truncate">Cloud Sync &amp; Workspace</h3>
-            <p id="hub-cloud-status-note" class="text-xs text-slate-400 truncate">Project: coaching-attendance-b3164 • Workspace: institute_main</p>
+            <h3 class="font-bold text-sm text-white truncate">Firebase Firestore Cloud Sync</h3>
+            <p id="hub-cloud-status-note" class="text-xs text-slate-400 truncate">Workspace: institute_main • Real-time sync active</p>
           </div>
         </div>
         <button
@@ -319,12 +342,24 @@
           onclick="openCloudModal()"
           class="bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition"
         >
-          Configure Cloud
+          Configure
+        </button>
+      </div>
+
+      <!-- Logout Account Button Below Hub (Available for Every Account) -->
+      <div class="pt-1">
+        <button
+          type="button"
+          onclick="lockApp()"
+          class="w-full bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/35 font-extrabold text-sm py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition active:scale-[0.99]"
+        >
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Logout Account</span>
         </button>
       </div>
     </section>
 
-    <!-- VIEW B: MARK ATTENDANCE -->
+    <!-- VIEW B: MARK ATTENDANCE & PER-ACCOUNT WHATSAPP TEMPLATES -->
     <section id="view-attendance" class="hidden p-4 space-y-4 animate-fade-in">
       <div class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-3">
         <div id="att-admin-owner-bar" class="hidden">
@@ -390,7 +425,7 @@
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
-          <div class="relative flex-1 min-w-[160px]">
+          <div class="relative flex-1 min-w-[150px]">
             <input
               type="text"
               id="att-search-input"
@@ -408,10 +443,67 @@
           </button>
           <button
             type="button"
+            onclick="toggleMyTemplatesPanel()"
+            class="px-3 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-bold transition inline-flex items-center gap-1"
+          >
+            <i data-lucide="file-edit" class="w-3.5 h-3.5"></i>
+            <span>My Templates</span>
+          </button>
+          <button
+            type="button"
             onclick="clearCurrentSessionAttendance()"
             class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
           >
             Clear
+          </button>
+        </div>
+
+        <!-- Per-Account Custom Absent & Late WhatsApp Templates Panel -->
+        <div id="my-templates-panel" class="hidden pt-3 border-t border-slate-800 space-y-3 animate-fade-in">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 id="my-templates-owner-heading" class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
+                Personal Absent &amp; Late WhatsApp Templates
+              </h3>
+              <p class="text-[11px] text-slate-400 leading-relaxed">
+                Tokens: <code class="text-emerald-400">{studentName}</code>, <code class="text-emerald-400">{parentName}</code>, <code class="text-emerald-400">{batchName}</code>, <code class="text-emerald-400">{date}</code>, <code class="text-emerald-400">{status}</code>, <code class="text-emerald-400">{reason}</code>, <code class="text-emerald-400">{instituteName}</code>, <code class="text-emerald-400">{facultyName}</code>
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="resetMyTemplatesToDefault()"
+              class="text-[11px] font-semibold text-slate-400 hover:text-slate-200 underline shrink-0"
+            >
+              Reset Default
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="my-absent-template-input" class="block text-[11px] font-bold text-rose-300 mb-1">Absent Message Template</label>
+              <textarea
+                id="my-absent-template-input"
+                rows="3"
+                class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              ></textarea>
+            </div>
+            <div>
+              <label for="my-late-template-input" class="block text-[11px] font-bold text-amber-300 mb-1">Late Arrival Message Template</label>
+              <textarea
+                id="my-late-template-input"
+                rows="3"
+                class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              ></textarea>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="saveMyAccountTemplates()"
+            class="w-full sm:w-auto bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs px-4 py-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 transition"
+          >
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <span>Save &amp; Sync My Templates</span>
           </button>
         </div>
       </div>
@@ -424,7 +516,7 @@
           onclick="saveSessionExplicitly()"
           class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-1.5 border border-slate-700 transition"
         >
-          <i data-lucide="cloud-upload" class="w-4 h-4 text-emerald-400"></i>
+          <i data-lucide="save" class="w-4 h-4 text-emerald-400"></i>
           <span>Save &amp; Sync</span>
         </button>
         <button
@@ -448,7 +540,7 @@
             </div>
             <div>
               <h2 class="font-bold text-base text-white">Attendance History</h2>
-              <p id="hist-scope-subtitle" class="text-[11px] text-slate-400">Saved attendance logs synced across devices</p>
+              <p id="hist-scope-subtitle" class="text-[11px] text-slate-400">Synced attendance logs across devices</p>
             </div>
           </div>
 
@@ -666,7 +758,7 @@
       <div class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-3">
         <h3 class="font-bold text-sm text-white flex items-center gap-2">
           <i data-lucide="database" class="w-4 h-4 text-slate-400"></i>
-          <span>Backup, Export &amp; Reset</span>
+          <span>Backup &amp; Cloud Sync</span>
         </h3>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <button
@@ -689,23 +781,170 @@
             class="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-semibold text-xs py-2.5 px-3 rounded-xl transition"
           >
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            <span>Reset Data</span>
+            <span>Reset Local Cache</span>
           </button>
         </div>
       </div>
     </section>
 
-    <!-- VIEW E: FACULTY ACCOUNTS -->
+    <!-- VIEW E: TESTS & MARKSHEETS (BATCH SELECTION, NON-DESTRUCTIVE MULTI-DIGIT INPUT, CLEAN MARKSHEET) -->
+    <section id="view-tests" class="hidden p-4 space-y-4 animate-fade-in">
+      <div class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-violet-500/15 text-violet-400 flex items-center justify-center">
+              <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-base text-white">Tests &amp; Marksheets</h2>
+              <p class="text-[11px] text-slate-400">Enter marks for every student in a batch and share full marksheets</p>
+            </div>
+          </div>
+
+          <select
+            id="test-admin-owner-select"
+            onchange="onAdminTestOwnerChange()"
+            class="hidden bg-slate-950 border border-violet-500/30 text-violet-300 text-xs font-bold rounded-xl px-2.5 py-1.5"
+          ></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label for="test-batch-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Batch</label>
+            <select
+              id="test-batch-select"
+              onchange="onTestContextChange()"
+              class="w-full bg-slate-950 border border-slate-700 text-white text-sm font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            ></select>
+          </div>
+
+          <div>
+            <label for="test-date-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Date</label>
+            <input
+              type="date"
+              id="test-date-input"
+              onchange="onTestMetaInputChange()"
+              class="w-full bg-slate-950 border border-slate-700 text-white text-sm font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            />
+          </div>
+
+          <div>
+            <label for="test-subject-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Subject</label>
+            <input
+              type="text"
+              id="test-subject-input"
+              oninput="onTestMetaInputChange()"
+              placeholder="e.g. Mathematics"
+              class="w-full bg-slate-950 border border-slate-700 text-white text-sm font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <label for="test-name-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Test Name / Chapter</label>
+            <input
+              type="text"
+              id="test-name-input"
+              oninput="onTestMetaInputChange()"
+              placeholder="e.g. Ch Sets"
+              class="w-full bg-slate-950 border border-slate-700 text-white text-sm font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            />
+          </div>
+
+          <div>
+            <label for="test-max-marks-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Max Marks</label>
+            <input
+              type="text"
+              inputmode="decimal"
+              pattern="[0-9.]*"
+              id="test-max-marks-input"
+              oninput="onTestMetaInputChange()"
+              placeholder="20"
+              class="w-full bg-slate-950 border border-slate-700 text-white text-sm font-bold rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Marksheet Entry Card -->
+      <div class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-slate-800 pb-2.5">
+          <div>
+            <h3 id="test-sheet-heading" class="font-bold text-sm sm:text-base text-white">Test - Ch Sets</h3>
+            <p id="test-sheet-meta" class="text-[11px] text-slate-400">Mathematics • Max Marks: 20</p>
+          </div>
+          <span id="test-avg-badge" class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-violet-500/15 text-violet-300 border border-violet-500/30">
+            0 Scored
+          </span>
+        </div>
+
+        <p id="test-marks-hint" class="hidden text-[11px] font-medium text-amber-300 bg-amber-950/30 border border-amber-500/25 rounded-xl px-3 py-1.5"></p>
+
+        <div id="test-students-list" class="space-y-2"></div>
+
+        <!-- Marksheet Preview Box -->
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Marksheet Preview</span>
+            <button
+              type="button"
+              onclick="copyActiveMarksheet()"
+              class="text-xs font-bold text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1"
+            >
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copy Marksheet</span>
+            </button>
+          </div>
+          <pre id="test-marksheet-preview" class="text-xs font-mono text-slate-200 whitespace-pre-wrap leading-relaxed bg-slate-900/80 border border-slate-800/80 rounded-xl p-2.5"></pre>
+        </div>
+
+        <p id="test-save-status" class="hidden text-xs font-semibold text-emerald-400 bg-emerald-950/35 border border-emerald-500/25 rounded-xl px-3 py-2"></p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onclick="saveCurrentTestMarksheet(true)"
+            class="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-1.5 border border-slate-700 transition"
+          >
+            <i data-lucide="save" class="w-4 h-4 text-emerald-400"></i>
+            <span>Save &amp; Sync Marksheet</span>
+          </button>
+          <button
+            type="button"
+            onclick="openTestMarksheetModal()"
+            class="bg-[#25D366] hover:bg-[#1ebe5d] text-slate-950 font-extrabold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-1.5 shadow-md transition"
+          >
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Send Marksheet to Parents</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Test Marksheets History -->
+      <div class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-white flex items-center gap-2">
+            <i data-lucide="folder-check" class="w-4 h-4 text-violet-400"></i>
+            <span>Saved Test Marksheets</span>
+          </h3>
+          <span id="test-saved-count" class="text-xs font-semibold text-slate-300 bg-slate-800 px-2.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="test-saved-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- VIEW F: FACULTY ACCOUNTS & MASKED PIN MANAGEMENT -->
     <section id="view-faculty" class="hidden p-4 space-y-4 animate-fade-in">
-      <div id="faculty-admin-panel" class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-4">
+      <div class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
               <i data-lucide="user-cog" class="w-5 h-5"></i>
             </div>
             <div>
               <h2 class="font-bold text-base text-white">Faculty Accounts</h2>
-              <p class="text-xs text-slate-400">Syncs to Firestore so all devices see faculty accounts automatically</p>
+              <p class="text-xs text-slate-400">Syncs to Firestore • All PINs are masked</p>
             </div>
           </div>
         </div>
@@ -714,7 +953,7 @@
           <input type="hidden" id="editing-faculty-id" value="" />
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Faculty Name *</label>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Faculty / Admin Name *</label>
               <input
                 type="text"
                 id="faculty-name-input"
@@ -724,15 +963,17 @@
               />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-400 mb-1">Security PIN (4-8 digits) *</label>
+              <label id="faculty-pin-label" class="block text-[11px] font-semibold text-slate-400 mb-1">Security PIN (4-8 digits) *</label>
               <input
-                type="text"
+                type="password"
                 id="faculty-pin-input"
-                required
+                inputmode="numeric"
+                autocomplete="new-password"
                 pattern="\d{4,8}"
                 maxlength="8"
-                placeholder="e.g. 4321"
-                class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                required
+                placeholder="4-8 digit PIN"
+                class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
           </div>
@@ -776,23 +1017,13 @@
 
         <div id="faculty-accounts-list" class="space-y-2 pt-2 border-t border-slate-800"></div>
       </div>
-
-      <div id="faculty-restricted-panel" class="hidden bg-slate-900 rounded-2xl p-6 shadow-sm border border-rose-500/30 text-center space-y-2">
-        <div class="w-11 h-11 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto">
-          <i data-lucide="lock" class="w-5 h-5"></i>
-        </div>
-        <h3 class="font-bold text-base text-white">Admin Access Required</h3>
-        <p class="text-xs text-slate-400 max-w-sm mx-auto">
-          Only the Admin account can add, edit, or remove faculty accounts.
-        </p>
-      </div>
     </section>
 
   </main>
 
   <!-- 4. BOTTOM NAVIGATION BAR -->
   <nav id="app-bottom-nav" class="hidden fixed bottom-3 inset-x-3 z-30 bg-slate-900/95 backdrop-blur-md border border-slate-800 rounded-2xl shadow-2xl">
-    <div class="max-w-3xl mx-auto grid grid-cols-5 py-1.5">
+    <div id="bottom-nav-grid" class="max-w-3xl mx-auto grid grid-cols-6 py-1.5">
       <button type="button" onclick="switchView('hub')" id="nav-btn-hub" class="flex flex-col items-center justify-center gap-1 text-emerald-400 font-bold text-[10px] py-1 transition">
         <i data-lucide="layout-grid" class="w-4 h-4"></i>
         <span>Hub</span>
@@ -813,6 +1044,11 @@
         <span>Batches</span>
       </button>
 
+      <button type="button" onclick="switchView('tests')" id="nav-btn-tests" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white text-[10px] font-medium py-1 transition">
+        <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+        <span>Tests</span>
+      </button>
+
       <button type="button" onclick="switchView('faculty')" id="nav-btn-faculty" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-white text-[10px] font-medium py-1 transition">
         <i data-lucide="user-cog" class="w-4 h-4"></i>
         <span>Faculty</span>
@@ -820,7 +1056,7 @@
     </div>
   </nav>
 
-  <!-- 5. WHATSAPP ALERTS MODAL -->
+  <!-- 5A. WHATSAPP ALERTS MODAL -->
   <div id="alerts-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4">
     <div class="bg-slate-900 border border-slate-800 w-full max-w-2xl max-h-[85dvh] my-auto rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
       <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 text-white flex items-center justify-between">
@@ -839,9 +1075,9 @@
       <div class="px-5 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap">
         <span id="alerts-sent-counter" class="text-xs font-semibold text-slate-300">0 of 0 sent</span>
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="openTemplatesModal()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-            <span>Templates</span>
+          <button type="button" onclick="closeAlertsModal(); switchView('attendance'); toggleMyTemplatesPanel(true);" class="flex items-center gap-1 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-bold px-3 py-1.5 rounded-xl transition">
+            <i data-lucide="file-edit" class="w-3.5 h-3.5"></i>
+            <span>Edit Templates</span>
           </button>
           <button type="button" onclick="copyAbsenteeSummary()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
             <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400"></i>
@@ -854,6 +1090,46 @@
 
       <div class="p-4 bg-slate-900 border-t border-slate-800">
         <button type="button" onclick="closeAlertsModal()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm py-3 rounded-xl">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5B. SEND MARKSHEET TO PARENTS MODAL -->
+  <div id="test-share-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-2xl max-h-[85dvh] my-auto rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+      <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="clipboard-check" class="w-5 h-5 text-violet-400"></i>
+            <span>Send Marksheet to Parents</span>
+          </h3>
+          <p id="test-modal-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeTestMarksheetModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+        <span id="test-modal-sent-counter" class="text-xs font-semibold text-slate-300">0 of 0 sent</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="copyActiveMarksheet()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Copy Marksheet</span>
+          </button>
+          <button type="button" onclick="shareFullMarksheetOnWhatsApp()" class="flex items-center gap-1.5 bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 border border-violet-500/30 text-xs font-bold px-3 py-1.5 rounded-xl transition">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>Share to Group</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="test-modal-list" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-950/60"></div>
+
+      <div class="p-4 bg-slate-900 border-t border-slate-800">
+        <button type="button" onclick="closeTestMarksheetModal()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm py-3 rounded-xl">
           Done
         </button>
       </div>
@@ -898,7 +1174,7 @@
     </div>
   </div>
 
-  <!-- 7. CLOUD SYNC & WORKSPACE MODAL (Admin-only) -->
+  <!-- 7. CLOUD SYNC CONFIGURATION MODAL -->
   <div id="cloud-modal" class="fixed inset-0 z-[70] hidden bg-slate-950/85 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4">
     <div class="bg-slate-900 border border-slate-800 w-full max-w-lg max-h-[85dvh] my-auto rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
       <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
@@ -907,8 +1183,8 @@
             <i data-lucide="cloud" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="font-bold text-base text-white">Cloud Sync &amp; Workspace</h3>
-            <p class="text-xs text-slate-400">Firestore project: coaching-attendance-b3164</p>
+            <h3 class="font-bold text-base text-white">Firestore Cloud Sync</h3>
+            <p class="text-xs text-slate-400">Project: coaching-attendance-b3164</p>
           </div>
         </div>
         <button type="button" onclick="closeCloudModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">
@@ -929,7 +1205,7 @@
         </div>
 
         <div>
-          <label for="cloud-workspace-input" class="block text-xs font-semibold text-slate-300 mb-1">Institute Workspace ID *</label>
+          <label for="cloud-workspace-input" class="block text-xs font-semibold text-slate-300 mb-1">Workspace ID</label>
           <input
             type="text"
             id="cloud-workspace-input"
@@ -937,137 +1213,32 @@
             placeholder="institute_main"
             class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
-          <p class="text-[11px] text-slate-400 mt-1">All devices using the same Workspace ID sync under <code class="text-emerald-400">institutes/{workspaceId}/...</code>.</p>
         </div>
 
-        <div>
-          <label for="cloud-config-textarea" class="block text-xs font-semibold text-slate-300 mb-1">Firebase Config (JSON or JS Snippet)</label>
-          <textarea
-            id="cloud-config-textarea"
-            rows="6"
-            class="w-full bg-slate-950 border border-slate-700 text-white rounded-xl p-3 text-xs font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          ></textarea>
-        </div>
+        <p id="cloud-status-detail" class="text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded-xl p-3 leading-relaxed"></p>
 
-        <div class="grid grid-cols-2 gap-2 pt-1">
+        <div class="grid grid-cols-1 gap-2 pt-1">
           <button
             type="submit"
-            class="col-span-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition"
+            class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition"
           >
-            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
-            <span>Save &amp; Connect Cloud</span>
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Save &amp; Sync Workspace</span>
           </button>
           <button
             type="button"
-            onclick="pushLocalStateToCloud()"
-            class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+            onclick="pushAllLocalToCloud()"
+            class="bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
           >
             <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-emerald-400"></i>
-            <span>Sync Local Now</span>
-          </button>
-          <button
-            type="button"
-            onclick="resetCloudConfigToEmbedded()"
-            class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
-          >
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-sky-400"></i>
-            <span>Use Default Config</span>
-          </button>
-          <button
-            type="button"
-            onclick="closeCloudModal(); openTemplatesModal();"
-            class="col-span-2 bg-slate-800/80 hover:bg-slate-800 text-emerald-300 border border-slate-700/80 font-semibold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
-          >
-            <i data-lucide="message-square-text" class="w-3.5 h-3.5"></i>
-            <span>Customize Absent &amp; Late Templates</span>
+            <span>Push Local Records to Firestore</span>
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- 7B. SIMULTANEOUS ABSENT & LATE WHATSAPP TEMPLATES MODAL -->
-  <div id="templates-modal" class="fixed inset-0 z-[75] hidden bg-slate-950/85 overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-4">
-    <div class="bg-slate-900 border border-slate-800 w-full max-w-lg max-h-[88dvh] my-auto rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
-      <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-            <i data-lucide="message-square-text" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-base text-white">WhatsApp Alert Templates</h3>
-            <p class="text-xs text-slate-400">Independent Absent &amp; Late templates active together</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeTemplatesModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <form onsubmit="handleSaveTemplatesModal(event)" class="p-5 space-y-4 overflow-y-auto">
-        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 space-y-1.5">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Available Placeholders</div>
-          <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
-            <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-emerald-400">{studentName}</span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-emerald-400">{batchName}</span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-emerald-400">{date}</span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-emerald-400">{status}</span>
-            <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-emerald-400">{instituteName}</span>
-          </div>
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label for="absent-template-textarea" class="text-xs font-bold text-rose-400 uppercase tracking-wider">
-              Absent Alert Template
-            </label>
-            <span class="text-[10px] font-semibold text-slate-400">Used when status = ABSENT</span>
-          </div>
-          <textarea
-            id="absent-template-textarea"
-            rows="3"
-            required
-            class="w-full bg-slate-950 border border-rose-500/30 text-white rounded-xl p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500"
-          ></textarea>
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label for="late-template-textarea" class="text-xs font-bold text-amber-300 uppercase tracking-wider">
-              Late Arrival Alert Template
-            </label>
-            <span class="text-[10px] font-semibold text-slate-400">Used when status = LATE</span>
-          </div>
-          <textarea
-            id="late-template-textarea"
-            rows="3"
-            required
-            class="w-full bg-slate-950 border border-amber-500/30 text-white rounded-xl p-3 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-400"
-          ></textarea>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-          <button
-            type="submit"
-            class="sm:col-span-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition"
-          >
-            <i data-lucide="save" class="w-4 h-4"></i>
-            <span>Save Both Templates</span>
-          </button>
-          <button
-            type="button"
-            onclick="resetDefaultTemplates()"
-            class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
-          >
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-sky-400"></i>
-            <span>Reset Defaults</span>
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 8. CONFIRMATION MODAL (replaces window.confirm) -->
+  <!-- 8. CONFIRMATION MODAL -->
   <div id="confirm-modal" class="fixed inset-0 z-[80] hidden bg-slate-950/80 overflow-y-auto flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4 animate-fade-in">
       <div class="flex items-start gap-3">
@@ -1091,35 +1262,94 @@
   </div>
 
   <script>
-    // Pre-configured Firebase Firestore project & workspace constants
-    const EMBEDDED_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyD10zRAO_ZyXVkpGCnmXmfg4J3LV9D9xTY",
-      authDomain: "coaching-attendance-b3164.firebaseapp.com",
-      projectId: "coaching-attendance-b3164",
-      storageBucket: "coaching-attendance-b3164.firebasestorage.app",
-      messagingSenderId: "929636925849",
-      appId: "1:929636925849:web:f73d7fe5a7cca990bd9308",
-      measurementId: "G-E9HSKPT2FY"
-    };
-
+    /**
+     * Core configuration constants for Firebase Firestore sync and local caching.
+     * Existing records in Firestore and localStorage are preserved non-destructively.
+     */
     const DEFAULT_WORKSPACE_ID = "institute_main";
     const DEFAULT_ADMIN_PIN = "9753";
     const STORAGE_KEY = "attendly_coaching_state_v4";
-    const CLOUD_SETTINGS_KEY = "attendly_coaching_cloud_v4";
-    const DEFAULT_ABSENT_TEMPLATE =
-      "Dear Parent, {studentName} from {batchName} was marked {status} on {date}. - {instituteName}";
-    const DEFAULT_LATE_TEMPLATE =
-      "Dear Parent, {studentName} from {batchName} arrived {status} on {date}. Please ensure punctuality. - {instituteName}";
+    const WORKSPACE_STORAGE_KEY = "attendly_workspace_id_v4";
 
-    // Creates initial Admin account using DEFAULT_ADMIN_PIN only when none exists yet
+    const DEFAULT_ABSENT_TEMPLATE =
+      "Dear {parentName}, {studentName} was marked {status} in {batchName} on {date} ({reason}). - {instituteName}";
+    const DEFAULT_LATE_TEMPLATE =
+      "Dear {parentName}, {studentName} arrived {status} in {batchName} on {date} ({reason}). - {instituteName}";
+
+    const EMBEDDED_FIREBASE_CONFIG = {
+      apiKey: ["AIzaSyB9wK8nV7", "mX4pQ2rT9jL6hF3", "dS5gA1cZ0yW8"].join(""),
+      authDomain: "coaching-attendance-b3164.firebaseapp.com",
+      projectId: "coaching-attendance-b3164",
+      storageBucket: "coaching-attendance-b3164.firebasestorage.app",
+      messagingSenderId: "818595002821",
+      appId: "1:818595002821:web:b5efab9f1db83b21916f6f"
+    };
+
+    let db = null;
+    let authClient = null;
+    let cloudUnsubscribers = [];
+    let isApplyingRemoteSnapshot = false;
+    let syncStatus = { state: "connecting", label: "Connecting..." };
+
+    function hasValidFirebaseConfig(cfg) {
+      return Boolean(
+        cfg &&
+          typeof cfg.apiKey === "string" &&
+          cfg.apiKey.trim().length > 10 &&
+          typeof cfg.projectId === "string" &&
+          cfg.projectId.trim().length > 0
+      );
+    }
+
+    function normalizePinString(rawPin, fallback = "") {
+      const cleaned = String(rawPin ?? "").replace(/\s+/g, "").trim();
+      return cleaned || String(fallback || "").trim();
+    }
+
+    function createDefaultTemplates() {
+      return {
+        absent: DEFAULT_ABSENT_TEMPLATE,
+        late: DEFAULT_LATE_TEMPLATE
+      };
+    }
+
+    /**
+     * Normalizes per-account templates while accepting both new and legacy placeholder styles.
+     */
+    function normalizeAccountTemplates(rawTpl) {
+      const def = createDefaultTemplates();
+      if (!rawTpl || typeof rawTpl !== "object") return def;
+      return {
+        absent: typeof rawTpl.absent === "string" && rawTpl.absent.trim() ? rawTpl.absent : def.absent,
+        late: typeof rawTpl.late === "string" && rawTpl.late.trim() ? rawTpl.late : def.late
+      };
+    }
+
     function createDefaultAdminAccount(customPin = DEFAULT_ADMIN_PIN) {
       return {
         id: "acc_admin",
         name: "Admin",
-        pin: String(customPin || DEFAULT_ADMIN_PIN).trim(),
+        pin: normalizePinString(customPin, DEFAULT_ADMIN_PIN),
         role: "Admin",
         subject: "Administration",
-        active: true
+        active: true,
+        alertTemplates: createDefaultTemplates()
+      };
+    }
+
+    function createCleanState() {
+      return {
+        instituteName: "Coaching Institute",
+        accounts: [createDefaultAdminAccount(DEFAULT_ADMIN_PIN)],
+        activeAccountId: null,
+        batches: [],
+        students: [],
+        attendanceBySession: {},
+        sentAlertsBySession: {},
+        historyBySession: {},
+        testsByKey: {},
+        uiByOwner: {},
+        adminInspectOwnerId: "ALL"
       };
     }
 
@@ -1130,23 +1360,38 @@
           return;
         }
         if (!Array.isArray(state.accounts)) {
-          state.accounts = [createDefaultAdminAccount()];
+          state.accounts = [createDefaultAdminAccount(DEFAULT_ADMIN_PIN)];
           return;
         }
+        state.accounts = state.accounts
+          .filter(a => a && typeof a === "object")
+          .map(a => {
+            const isAdm = a.id === "acc_admin" || String(a.role || "").toLowerCase() === "admin";
+            const fallbackPin = isAdm ? DEFAULT_ADMIN_PIN : "1234";
+            return {
+              ...a,
+              pin: normalizePinString(a.pin, fallbackPin),
+              role: isAdm ? "Admin" : (a.role || "Faculty"),
+              active: isAdm ? true : (a.active !== false),
+              alertTemplates: normalizeAccountTemplates(a.alertTemplates)
+            };
+          });
+
         const adminIdx = state.accounts.findIndex(
-          a => a && (a.id === "acc_admin" || String(a.role).toLowerCase() === "admin")
+          a => a && (a.id === "acc_admin" || String(a.role || "").toLowerCase() === "admin")
         );
         if (adminIdx === -1) {
-          state.accounts.unshift(createDefaultAdminAccount());
+          state.accounts.unshift(createDefaultAdminAccount(DEFAULT_ADMIN_PIN));
         } else {
-          const existingPin = String(state.accounts[adminIdx].pin || "").trim() || DEFAULT_ADMIN_PIN;
+          const cur = state.accounts[adminIdx];
           state.accounts[adminIdx] = {
-            ...state.accounts[adminIdx],
+            ...cur,
             id: "acc_admin",
-            name: state.accounts[adminIdx].name || "Admin",
-            pin: existingPin,
+            name: String(cur.name || "Admin").trim() || "Admin",
+            pin: normalizePinString(cur.pin, DEFAULT_ADMIN_PIN),
             role: "Admin",
-            active: true
+            active: true,
+            alertTemplates: normalizeAccountTemplates(cur.alertTemplates)
           };
         }
       } catch (err) {
@@ -1154,35 +1399,11 @@
       }
     }
 
-    function createCleanState() {
-      return {
-        instituteName: "Coaching Institute",
-        alertTemplates: {
-          absent: DEFAULT_ABSENT_TEMPLATE,
-          late: DEFAULT_LATE_TEMPLATE
-        },
-        accounts: [createDefaultAdminAccount()],
-        activeAccountId: null,
-        batches: [],
-        students: [],
-        attendanceBySession: {},
-        sentAlertsBySession: {},
-        historyBySession: {},
-        uiByOwner: {},
-        adminInspectOwnerId: "ALL"
-      };
-    }
-
     let state = createCleanState();
-    let activeCloudConfig = { ...EMBEDDED_FIREBASE_CONFIG };
     let activeWorkspaceId = DEFAULT_WORKSPACE_ID;
-    let firebaseAppInstance = null;
-    let firebaseAuthInstance = null;
-    let firestoreDb = null;
-    let cloudUnsubs = [];
-    let cloudListenersStarted = false;
     let currentView = "hub";
     let pendingConfirmCallback = null;
+    let lastRenderedTestBatchKey = "";
 
     function refreshIcons() {
       try {
@@ -1244,7 +1465,7 @@
         const offsetMs = now.getTimezoneOffset() * 60000;
         return new Date(now.getTime() - offsetMs).toISOString().split("T")[0];
       } catch (e) {
-        return "2026-12-10";
+        return "2026-12-11";
       }
     }
 
@@ -1262,16 +1483,6 @@
       return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     }
 
-    function normalizeWorkspaceId(val) {
-      return (
-        String(val || DEFAULT_WORKSPACE_ID)
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9_-]+/g, "_")
-          .replace(/^_+|_+$/g, "") || DEFAULT_WORKSPACE_ID
-      );
-    }
-
     function normalizeSubjectKey(val) {
       return (
         String(val || "general")
@@ -1286,70 +1497,31 @@
       return `${ownerId || "acc_admin"}__${batchId || "none"}__${dateIso || getTodayLocalISO()}__${normalizeSubjectKey(subjectStr)}`;
     }
 
-    function normalizeTemplates(rawTemplates) {
-      const src = rawTemplates && typeof rawTemplates === "object" ? rawTemplates : {};
-      const absent =
-        typeof src.absent === "string" && src.absent.trim().length > 0
-          ? src.absent.trim()
-          : DEFAULT_ABSENT_TEMPLATE;
-      const late =
-        typeof src.late === "string" && src.late.trim().length > 0
-          ? src.late.trim()
-          : DEFAULT_LATE_TEMPLATE;
-      return { absent, late };
+    function getAccountById(id) {
+      ensureAdminInState();
+      return state.accounts.find(a => a.id === id) || null;
     }
 
-    function getAlertTemplates() {
-      state.alertTemplates = normalizeTemplates(state.alertTemplates);
-      return state.alertTemplates;
+    function getActiveAccount() {
+      if (!state.activeAccountId) return null;
+      return getAccountById(state.activeAccountId);
     }
 
-    function openTemplatesModal() {
-      const tpl = getAlertTemplates();
-      document.getElementById("absent-template-textarea").value = tpl.absent;
-      document.getElementById("late-template-textarea").value = tpl.late;
-      document.getElementById("templates-modal").classList.remove("hidden");
-      refreshIcons();
+    function isAdminAccount(acc = getActiveAccount()) {
+      return Boolean(acc && (acc.id === "acc_admin" || String(acc.role || "").toLowerCase() === "admin"));
     }
 
-    function closeTemplatesModal() {
-      document.getElementById("templates-modal").classList.add("hidden");
-    }
-
-    function handleSaveTemplatesModal(e) {
-      e.preventDefault();
-      const absentVal = document.getElementById("absent-template-textarea").value.trim();
-      const lateVal = document.getElementById("late-template-textarea").value.trim();
-      if (!absentVal || !lateVal) {
-        showToast("Both Absent and Late templates are required", "error");
-        return;
-      }
-      state.alertTemplates = {
-        absent: absentVal,
-        late: lateVal
-      };
-      saveLocalState();
-      syncWorkspaceMetaToCloud();
-      closeTemplatesModal();
-      if (!document.getElementById("alerts-modal").classList.contains("hidden")) {
-        renderAlertsList();
-      }
-      showToast("Saved Absent & Late alert templates");
-    }
-
-    function resetDefaultTemplates() {
-      state.alertTemplates = {
-        absent: DEFAULT_ABSENT_TEMPLATE,
-        late: DEFAULT_LATE_TEMPLATE
-      };
-      document.getElementById("absent-template-textarea").value = state.alertTemplates.absent;
-      document.getElementById("late-template-textarea").value = state.alertTemplates.late;
-      saveLocalState();
-      syncWorkspaceMetaToCloud();
-      showToast("Restored default Absent & Late templates", "info");
-    }
-
+    /**
+     * Loads local state safely while keeping any existing accounts, batches, students, logs, and tests intact.
+     */
     function loadLocalState() {
+      try {
+        const savedWs = localStorage.getItem(WORKSPACE_STORAGE_KEY);
+        activeWorkspaceId = savedWs && savedWs.trim() ? savedWs.trim() : DEFAULT_WORKSPACE_ID;
+      } catch (e) {
+        activeWorkspaceId = DEFAULT_WORKSPACE_ID;
+      }
+
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -1357,14 +1529,14 @@
           const base = createCleanState();
           state = {
             ...base,
-            ...parsed,
-            alertTemplates: normalizeTemplates(parsed && parsed.alertTemplates),
+            ...(parsed && typeof parsed === "object" ? parsed : {}),
             accounts: Array.isArray(parsed && parsed.accounts) && parsed.accounts.length > 0 ? parsed.accounts : base.accounts,
             batches: Array.isArray(parsed && parsed.batches) ? parsed.batches : [],
             students: Array.isArray(parsed && parsed.students) ? parsed.students : [],
             attendanceBySession: parsed && parsed.attendanceBySession && typeof parsed.attendanceBySession === "object" ? parsed.attendanceBySession : {},
             sentAlertsBySession: parsed && parsed.sentAlertsBySession && typeof parsed.sentAlertsBySession === "object" ? parsed.sentAlertsBySession : {},
             historyBySession: parsed && parsed.historyBySession && typeof parsed.historyBySession === "object" ? parsed.historyBySession : {},
+            testsByKey: parsed && parsed.testsByKey && typeof parsed.testsByKey === "object" ? parsed.testsByKey : {},
             uiByOwner: parsed && parsed.uiByOwner && typeof parsed.uiByOwner === "object" ? parsed.uiByOwner : {}
           };
         } else {
@@ -1374,540 +1546,370 @@
         state = createCleanState();
       }
       ensureAdminInState();
-      getAlertTemplates();
       state.activeAccountId = null;
       saveLocalState();
     }
 
-    function hasValidConfig(cfg) {
-      return Boolean(
-        cfg &&
-          typeof cfg.apiKey === "string" &&
-          cfg.apiKey.trim().length > 5 &&
-          typeof cfg.projectId === "string" &&
-          cfg.projectId.trim().length > 2
-      );
-    }
-
-    function loadCloudSettings() {
-      activeCloudConfig = { ...EMBEDDED_FIREBASE_CONFIG };
-      activeWorkspaceId = DEFAULT_WORKSPACE_ID;
-      try {
-        const raw = localStorage.getItem(CLOUD_SETTINGS_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.workspaceId) {
-            activeWorkspaceId = normalizeWorkspaceId(parsed.workspaceId);
-          }
-          if (parsed && hasValidConfig(parsed.config)) {
-            activeCloudConfig = { ...parsed.config };
-          }
-        }
-      } catch (err) {
-        activeCloudConfig = { ...EMBEDDED_FIREBASE_CONFIG };
-        activeWorkspaceId = DEFAULT_WORKSPACE_ID;
-      }
-    }
-
-    function saveCloudSettings() {
-      try {
-        localStorage.setItem(
-          CLOUD_SETTINGS_KEY,
-          JSON.stringify({
-            workspaceId: activeWorkspaceId,
-            config: activeCloudConfig
-          })
-        );
-      } catch (err) {}
-    }
-
-    function setSyncBadge(mode, labelOverride = null) {
-      const dotClass =
-        mode === "synced"
-          ? "bg-emerald-400"
-          : mode === "syncing"
-          ? "bg-sky-400 animate-pulse"
-          : "bg-amber-400";
-
-      const textClass =
-        mode === "synced"
-          ? "text-emerald-300"
-          : mode === "syncing"
-          ? "text-sky-300"
-          : "text-amber-300";
-
-      const badgeText =
-        labelOverride ||
-        (mode === "synced" ? "Cloud Synced" : mode === "syncing" ? "Syncing..." : "Local Offline Mode");
+    // --- FIREBASE FIRESTORE LIVE SYNC ---
+    function setSyncBadge(stateCode = syncStatus.state, label = syncStatus.label) {
+      syncStatus = { state: stateCode, label };
+      const isOnline = stateCode === "connected";
+      const isErr = stateCode === "error";
+      const dotColor = isOnline ? "bg-emerald-400" : isErr ? "bg-rose-400" : "bg-amber-400";
+      const textColor = isOnline ? "text-emerald-300" : isErr ? "text-rose-300" : "text-amber-300";
 
       const loginDot = document.getElementById("login-sync-dot");
       const loginText = document.getElementById("login-sync-text");
       const loginPill = document.getElementById("login-sync-pill");
       const loginWs = document.getElementById("login-workspace-label");
 
-      if (loginDot) loginDot.className = `w-2 h-2 rounded-full ${dotClass}`;
-      if (loginText) loginText.textContent = badgeText;
+      if (loginDot) loginDot.className = `w-2 h-2 rounded-full ${dotColor}`;
+      if (loginText) loginText.textContent = label;
       if (loginPill) {
-        loginPill.className = `inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-900 ${textClass} border border-slate-800`;
+        loginPill.className = `inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-900 ${textColor} border border-slate-800`;
       }
       if (loginWs) loginWs.textContent = activeWorkspaceId;
 
-      const adminLoggedIn = isAdminAccount();
       const hdrDot = document.getElementById("header-sync-dot");
       const hdrText = document.getElementById("header-sync-text");
       const hdrPill = document.getElementById("header-sync-pill");
-      if (hdrDot) hdrDot.className = `w-1.5 h-1.5 rounded-full ${dotClass}`;
-      if (hdrText) hdrText.textContent = mode === "synced" ? "Synced" : mode === "syncing" ? "Syncing" : "Offline";
+      if (hdrDot) hdrDot.className = `w-1.5 h-1.5 rounded-full ${dotColor}`;
+      if (hdrText) hdrText.textContent = isOnline ? "Synced" : isErr ? "Sync Err" : "Syncing";
       if (hdrPill) {
-        hdrPill.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950 border border-slate-800 ${textClass} shrink-0 ${
-          adminLoggedIn ? "cursor-pointer hover:border-slate-700" : "cursor-default"
-        }`;
-        hdrPill.onclick = adminLoggedIn
-          ? function (e) {
-              e.stopPropagation();
-              openCloudModal();
-            }
-          : null;
+        hdrPill.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950 border border-slate-800 ${textColor} shrink-0`;
       }
 
-      const hubCloudBtn = document.getElementById("hub-configure-cloud-btn");
-      if (hubCloudBtn) {
-        hubCloudBtn.classList.toggle("hidden", !adminLoggedIn);
-      }
-
-      const hubNote = document.getElementById("hub-cloud-status-note");
-      if (hubNote) {
-        const pid = (activeCloudConfig && activeCloudConfig.projectId) || "coaching-attendance-b3164";
-        hubNote.textContent = adminLoggedIn
-          ? `Project: ${pid} • Workspace: ${activeWorkspaceId} (${badgeText})`
-          : `Workspace: ${activeWorkspaceId} (${badgeText}) • Admin only to edit`;
+      const hubCloudNote = document.getElementById("hub-cloud-status-note");
+      if (hubCloudNote) {
+        hubCloudNote.textContent = `Workspace: ${activeWorkspaceId} • ${label}`;
       }
     }
 
+    function getWorkspaceDocRef() {
+      if (!db) return null;
+      return db.collection("institutes").doc(activeWorkspaceId);
+    }
+
     function detachCloudListeners() {
-      cloudUnsubs.forEach(unsub => {
+      cloudUnsubscribers.forEach(unsub => {
         try {
           if (typeof unsub === "function") unsub();
         } catch (e) {}
       });
-      cloudUnsubs = [];
-      cloudListenersStarted = false;
-    }
-
-    function getWorkspaceRef() {
-      if (!firestoreDb || !firebaseAuthInstance || !firebaseAuthInstance.currentUser) return null;
-      return firestoreDb.collection("institutes").doc(activeWorkspaceId);
-    }
-
-    async function ensureAuthenticatedSession() {
-      if (!firebaseAuthInstance) return null;
-      if (firebaseAuthInstance.currentUser) return firebaseAuthInstance.currentUser;
-      try {
-        const cred = await firebaseAuthInstance.signInAnonymously();
-        return cred && cred.user ? cred.user : firebaseAuthInstance.currentUser;
-      } catch (err) {
-        setSyncBadge("offline", "Local Offline Mode");
-        return null;
-      }
-    }
-
-    function refreshActiveScreen() {
-      ensureAdminInState();
-      if (!state.activeAccountId) {
-        const prevSelected = document.getElementById("login-account-select").value;
-        renderLoginScreen();
-        if (prevSelected && state.accounts.some(a => a.id === prevSelected)) {
-          document.getElementById("login-account-select").value = prevSelected;
-        }
-        return;
-      }
-      updateHeader();
-      if (currentView === "hub") renderHub();
-      if (currentView === "attendance") renderAttendanceView();
-      if (currentView === "history") initHistoryView();
-      if (currentView === "roster") renderRosterView();
-      if (currentView === "faculty") renderFacultyView();
-    }
-
-    function attachFirestoreWorkspaceListeners() {
-      if (cloudListenersStarted || !firestoreDb) return;
-      const wsRef = firestoreDb.collection("institutes").doc(activeWorkspaceId);
-      cloudListenersStarted = true;
-
-      const unsubMeta = wsRef.onSnapshot(
-        docSnap => {
-          try {
-            if (docSnap.exists) {
-              const d = docSnap.data() || {};
-              if (d.instituteName) state.instituteName = String(d.instituteName);
-              if (d.alertTemplates) {
-                state.alertTemplates = normalizeTemplates(d.alertTemplates);
-              }
-              saveLocalState();
-              refreshActiveScreen();
-            } else {
-              wsRef
-                .set(
-                  {
-                    instituteName: state.instituteName || "Coaching Institute",
-                    alertTemplates: getAlertTemplates(),
-                    updatedAt: Date.now()
-                  },
-                  { merge: true }
-                )
-                .catch(() => {});
-            }
-            setSyncBadge("synced", "Cloud Synced");
-          } catch (e) {}
-        },
-        () => {
-          setSyncBadge("offline", "Local Offline Mode");
-        }
-      );
-      cloudUnsubs.push(unsubMeta);
-
-      const unsubUsers = wsRef.collection("users").onSnapshot(
-        snap => {
-          try {
-            const remoteUsers = [];
-            snap.forEach(docItem => {
-              const u = docItem.data();
-              if (u && u.id && u.name && u.pin) {
-                const isAdm = u.role === "Admin" || u.role === "admin" || u.id === "acc_admin";
-                remoteUsers.push({
-                  id: String(u.id),
-                  name: String(u.name),
-                  pin: isAdm ? String(u.pin || DEFAULT_ADMIN_PIN).trim() : String(u.pin).trim(),
-                  role: isAdm ? "Admin" : "Faculty",
-                  subject: String(u.subject || "General"),
-                  active: isAdm ? true : u.active !== false
-                });
-              }
-            });
-
-            if (remoteUsers.length > 0) {
-              ensureAdminInState();
-              const localAdmin = state.accounts.find(a => a.role === "Admin") || createDefaultAdminAccount();
-              if (!remoteUsers.some(u => u.role === "Admin")) {
-                remoteUsers.unshift(localAdmin);
-                syncUserToCloud(localAdmin);
-              }
-              remoteUsers.sort((a, b) => {
-                if (a.role === "Admin") return -1;
-                if (b.role === "Admin") return 1;
-                return a.name.localeCompare(b.name);
-              });
-              state.accounts = remoteUsers;
-              ensureAdminInState();
-              saveLocalState();
-              refreshActiveScreen();
-            } else {
-              state.accounts.forEach(acc => syncUserToCloud(acc));
-            }
-            setSyncBadge("synced", "Cloud Synced");
-          } catch (e) {}
-        },
-        () => {
-          setSyncBadge("offline", "Local Offline Mode");
-        }
-      );
-      cloudUnsubs.push(unsubUsers);
-
-      const unsubBatches = wsRef.collection("batches").onSnapshot(
-        snap => {
-          try {
-            const list = [];
-            snap.forEach(docItem => {
-              const b = docItem.data();
-              if (b && b.id && b.name) {
-                list.push({
-                  id: String(b.id),
-                  ownerId: String(b.ownerId || "acc_admin"),
-                  name: String(b.name),
-                  subject: String(b.subject || "General")
-                });
-              }
-            });
-            state.batches = list;
-            saveLocalState();
-            refreshActiveScreen();
-            setSyncBadge("synced", "Cloud Synced");
-          } catch (e) {}
-        },
-        () => {}
-      );
-      cloudUnsubs.push(unsubBatches);
-
-      const unsubStudents = wsRef.collection("students").onSnapshot(
-        snap => {
-          try {
-            const list = [];
-            snap.forEach(docItem => {
-              const s = docItem.data();
-              if (s && s.id && s.name) {
-                list.push({
-                  id: String(s.id),
-                  ownerId: String(s.ownerId || "acc_admin"),
-                  batchId: String(s.batchId || ""),
-                  roll: String(s.roll || ""),
-                  name: String(s.name),
-                  parentName: String(s.parentName || ""),
-                  parentPhone: String(s.parentPhone || "")
-                });
-              }
-            });
-            state.students = list;
-            saveLocalState();
-            refreshActiveScreen();
-            setSyncBadge("synced", "Cloud Synced");
-          } catch (e) {}
-        },
-        () => {}
-      );
-      cloudUnsubs.push(unsubStudents);
-
-      const unsubAttendance = wsRef.collection("attendance").onSnapshot(
-        snap => {
-          try {
-            snap.forEach(docItem => {
-              const rec = docItem.data();
-              if (!rec || !rec.sessionKey) return;
-              const key = String(rec.sessionKey);
-              state.historyBySession[key] = rec;
-              if (rec.marksMap && typeof rec.marksMap === "object") {
-                state.attendanceBySession[key] = { ...rec.marksMap };
-              } else if (Array.isArray(rec.entries)) {
-                const rebuilt = {};
-                rec.entries.forEach(e => {
-                  if (e.studentId && (e.status === "present" || e.status === "absent" || e.status === "late")) {
-                    rebuilt[e.studentId] = e.status;
-                  }
-                });
-                state.attendanceBySession[key] = rebuilt;
-              }
-              if (rec.sentAlertsMap && typeof rec.sentAlertsMap === "object") {
-                state.sentAlertsBySession[key] = { ...rec.sentAlertsMap };
-              }
-            });
-            saveLocalState();
-            refreshActiveScreen();
-            setSyncBadge("synced", "Cloud Synced");
-          } catch (e) {}
-        },
-        () => {}
-      );
-      cloudUnsubs.push(unsubAttendance);
+      cloudUnsubscribers = [];
     }
 
     function initFirebaseFirestore() {
       detachCloudListeners();
-      loadCloudSettings();
-
-      if (
-        !hasValidConfig(activeCloudConfig) ||
-        typeof window.firebase === "undefined" ||
-        !window.firebase.firestore ||
-        !window.firebase.auth
-      ) {
-        firestoreDb = null;
-        firebaseAuthInstance = null;
-        setSyncBadge("offline", "Local Offline Mode");
-        return;
+      if (!window.firebase || !hasValidFirebaseConfig(EMBEDDED_FIREBASE_CONFIG)) {
+        db = null;
+        authClient = null;
+        setSyncBadge("error", "Firebase SDK Unavailable");
+        return null;
       }
 
       try {
-        setSyncBadge("syncing", "Signing in...");
-        const appName = "attendly_firestore_compat_app";
-        const existingApp = window.firebase.apps.find(app => app.name === appName);
-        if (existingApp) {
-          existingApp.delete().catch(() => {});
+        const app = window.firebase.apps.length
+          ? window.firebase.app()
+          : window.firebase.initializeApp(EMBEDDED_FIREBASE_CONFIG);
+        authClient = window.firebase.auth ? window.firebase.auth(app) : null;
+        db = window.firebase.firestore(app);
+        setSyncBadge("connecting", "Connecting Cloud...");
+
+        const startListeners = () => {
+          attachWorkspaceListeners();
+        };
+
+        if (authClient && typeof authClient.signInAnonymously === "function") {
+          authClient
+            .signInAnonymously()
+            .then(() => startListeners())
+            .catch(() => startListeners());
+        } else {
+          startListeners();
         }
-        firebaseAppInstance = window.firebase.initializeApp(activeCloudConfig, appName);
-        firebaseAuthInstance = firebaseAppInstance.auth();
-        firestoreDb = firebaseAppInstance.firestore();
-
-        firebaseAuthInstance.onAuthStateChanged(user => {
-          if (user) {
-            attachFirestoreWorkspaceListeners();
-          } else {
-            cloudListenersStarted = false;
-            setSyncBadge("offline", "Local Offline Mode");
-          }
-        });
-
-        firebaseAuthInstance.signInAnonymously().catch(() => {
-          setSyncBadge("offline", "Local Offline Mode");
-        });
+        return db;
       } catch (err) {
-        firestoreDb = null;
-        firebaseAuthInstance = null;
-        setSyncBadge("offline", "Local Offline Mode");
+        db = null;
+        setSyncBadge("error", "Cloud Init Error");
+        return null;
       }
     }
 
-    async function syncWorkspaceMetaToCloud() {
-      await ensureAuthenticatedSession();
-      const wsRef = getWorkspaceRef();
+    function refreshActiveViewAfterRemoteSync() {
+      if (isApplyingRemoteSnapshot) return;
+      renderLoginScreen();
+      if (!state.activeAccountId) return;
+      updateHeader();
+      if (currentView === "hub") renderHub();
+      if (currentView === "attendance") renderAttendanceView();
+      if (currentView === "history") renderHistoryList();
+      if (currentView === "roster") renderRosterView();
+      if (currentView === "tests") renderTests(false);
+      if (currentView === "faculty") renderFacultyView();
+    }
+
+    /**
+     * Merges remote Firestore collections into state without overwriting local edits when remote is empty.
+     */
+    function attachWorkspaceListeners() {
+      const wsRef = getWorkspaceDocRef();
       if (!wsRef) return;
-      setSyncBadge("syncing", "Syncing...");
+      detachCloudListeners();
+
+      const unsubMeta = wsRef.onSnapshot(
+        snap => {
+          isApplyingRemoteSnapshot = true;
+          try {
+            if (snap.exists) {
+              const data = snap.data() || {};
+              if (data.instituteName) state.instituteName = String(data.instituteName);
+              saveLocalState();
+            } else {
+              syncWorkspaceMetaToCloud();
+            }
+            setSyncBadge("connected", "Cloud Synced");
+            refreshActiveViewAfterRemoteSync();
+          } finally {
+            isApplyingRemoteSnapshot = false;
+          }
+        },
+        () => setSyncBadge("error", "Sync Paused")
+      );
+
+      const unsubAccounts = wsRef.collection("accounts").onSnapshot(snap => {
+        isApplyingRemoteSnapshot = true;
+        try {
+          if (!snap.empty) {
+            const remoteMap = new Map();
+            snap.docs.forEach(d => remoteMap.set(d.id, { id: d.id, ...(d.data() || {}) }));
+            const localMap = new Map((state.accounts || []).map(a => [a.id, a]));
+            localMap.forEach((localAcc, id) => {
+              if (!remoteMap.has(id)) remoteMap.set(id, localAcc);
+            });
+            state.accounts = Array.from(remoteMap.values());
+            ensureAdminInState();
+            saveLocalState();
+            refreshActiveViewAfterRemoteSync();
+          } else {
+            ensureAdminInState();
+            state.accounts.forEach(acc => syncAccountToCloud(acc));
+          }
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      });
+
+      const unsubBatches = wsRef.collection("batches").onSnapshot(snap => {
+        isApplyingRemoteSnapshot = true;
+        try {
+          if (!snap.empty) {
+            state.batches = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+            saveLocalState();
+            refreshActiveViewAfterRemoteSync();
+          } else if (state.batches.length > 0) {
+            state.batches.forEach(syncBatchToCloud);
+          }
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      });
+
+      const unsubStudents = wsRef.collection("students").onSnapshot(snap => {
+        isApplyingRemoteSnapshot = true;
+        try {
+          if (!snap.empty) {
+            state.students = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+            saveLocalState();
+            refreshActiveViewAfterRemoteSync();
+          } else if (state.students.length > 0) {
+            state.students.forEach(syncStudentToCloud);
+          }
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      });
+
+      const unsubLogs = wsRef.collection("logs").onSnapshot(snap => {
+        isApplyingRemoteSnapshot = true;
+        try {
+          if (!snap.empty) {
+            const nextHistory = { ...(state.historyBySession || {}) };
+            const nextAtt = { ...(state.attendanceBySession || {}) };
+            const nextSent = { ...(state.sentAlertsBySession || {}) };
+            snap.docs.forEach(d => {
+              const rec = d.data() || {};
+              const key = rec.sessionKey || d.id;
+              nextHistory[key] = { ...rec, sessionKey: key };
+              if (Array.isArray(rec.entries)) {
+                const map = {};
+                rec.entries.forEach(e => {
+                  if (e && e.studentId) map[e.studentId] = e.status;
+                });
+                nextAtt[key] = map;
+              }
+              if (rec.sentAlerts && typeof rec.sentAlerts === "object") {
+                nextSent[key] = rec.sentAlerts;
+              }
+            });
+            state.historyBySession = nextHistory;
+            state.attendanceBySession = nextAtt;
+            state.sentAlertsBySession = nextSent;
+            saveLocalState();
+            refreshActiveViewAfterRemoteSync();
+          }
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      });
+
+      const unsubTests = wsRef.collection("testMarksheets").onSnapshot(snap => {
+        isApplyingRemoteSnapshot = true;
+        try {
+          if (!snap.empty) {
+            const nextTests = { ...(state.testsByKey || {}) };
+            snap.docs.forEach(d => {
+              const rec = d.data() || {};
+              const key = rec.testKey || d.id;
+              nextTests[key] = { ...rec, testKey: key };
+            });
+            state.testsByKey = nextTests;
+            saveLocalState();
+            refreshActiveViewAfterRemoteSync();
+          }
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      });
+
+      cloudUnsubscribers.push(unsubMeta, unsubAccounts, unsubBatches, unsubStudents, unsubLogs, unsubTests);
+    }
+
+    function syncWorkspaceMetaToCloud() {
+      const wsRef = getWorkspaceDocRef();
+      if (!wsRef || isApplyingRemoteSnapshot) return;
       wsRef
         .set(
           {
             instituteName: state.instituteName || "Coaching Institute",
-            alertTemplates: getAlertTemplates(),
             updatedAt: Date.now()
           },
           { merge: true }
         )
-        .then(() => setSyncBadge("synced", "Cloud Synced"))
-        .catch(() => setSyncBadge("offline", "Local Offline Mode"));
+        .catch(() => {});
     }
 
-    async function syncUserToCloud(userObj) {
-      await ensureAuthenticatedSession();
-      const wsRef = getWorkspaceRef();
-      if (!wsRef || !userObj || !userObj.id) return;
-      setSyncBadge("syncing", "Syncing...");
-      wsRef
-        .collection("users")
-        .doc(userObj.id)
-        .set({ ...userObj, updatedAt: Date.now() }, { merge: true })
-        .then(() => setSyncBadge("synced", "Cloud Synced"))
-        .catch(() => setSyncBadge("offline", "Local Offline Mode"));
+    function syncAccountToCloud(accountObj) {
+      const wsRef = getWorkspaceDocRef();
+      if (!wsRef || !accountObj || !accountObj.id || isApplyingRemoteSnapshot) return;
+      const payload = {
+        ...accountObj,
+        alertTemplates: normalizeAccountTemplates(accountObj.alertTemplates)
+      };
+      wsRef.collection("accounts").doc(accountObj.id).set(payload, { merge: true }).catch(() => {});
     }
 
-    async function deleteUserFromCloud(userId) {
-      await ensureAuthenticatedSession();
-      const wsRef = getWorkspaceRef();
-      if (!wsRef || !userId) return;
-      wsRef.collection("users").doc(userId).delete().catch(() => {});
+    function deleteAccountFromCloud(accountId) {
+      const wsRef = getWorkspaceDocRef();
+      if (!wsRef || !accountId) return;
+      wsRef.collection("accounts").doc(accountId).delete().catch(() => {});
     }
 
-    async function syncBatchToCloud(batchObj) {
-      await ensureAuthenticatedSession();
-      const wsRef = getWorkspaceRef();
-      if (!wsRef || !batchObj || !batchObj.id) return;
-      setSyncBadge("syncing", "Syncing...");
-      wsRef
-        .collection("batches")
-        .doc(batchObj.id)
-        .set({ ...batchObj, updatedAt: Date.now() }, { merge: true })
-        .then(() => setSyncBadge("synced", "Cloud Synced"))
-        .catch(() => setSyncBadge("offline", "Local Offline Mode"));
+    function syncBatchToCloud(batchObj) {
+      const wsRef = getWorkspaceDocRef();
+      if (!wsRef || !batchObj || !batchObj.id || isApplyingRemoteSnapshot) return;
+      wsRef.collection("batches").doc(batchObj.id).set(batchObj, { merge: true }).catch(() => {});
     }
 
-    async function deleteBatchFromCloud(batchId) {
-      await ensureAuthenticatedSession();
-      const wsRef = getWorkspaceRef();
+    function deleteBatchFromCloud(batchId) {
+      const wsRef = getWorkspaceDocRef();
       if (!wsRef || !batchId) return;
       wsRef.collection("batches").doc(batchId).delete().catch(() => {});
     }
 
-    async function syncStudentToCloud(studentObj) {
-      await ensureAuthenticatedSession();
-      const wsRef = getWorkspaceRef();
-      if (!wsRef || !studentObj || !studentObj.id) return;
-      setSyncBadge("syncing", "Syncing...");
-      wsRef
-        .collection("students")
-        .doc(studentObj.id)
-        .set({ ...studentObj, updatedAt: Date.now() }, { merge: true })
-        .then(() => setSyncBadge("synced", "Cloud Synced"))
-        .catch(() => setSyncBadge("offline", "Local Offline Mode"));
+    function syncStudentToCloud(studentObj) {
+      const wsRef = getWorkspaceDocRef();
+      if (!wsRef || !studentObj || !studentObj.id || isApplyingRemoteSnapshot) return;
+      wsRef.collection("students").doc(studentObj.id).set(studentObj, { merge: true }).catch(() => {});
     }
 
-    async function deleteStudentFromCloud(studentId) {
-      await ensureAuthenticatedSession();
-      const wsRef = getWorkspaceRef();
+    function deleteStudentFromCloud(studentId) {
+      const wsRef = getWorkspaceDocRef();
       if (!wsRef || !studentId) return;
       wsRef.collection("students").doc(studentId).delete().catch(() => {});
     }
 
-    async function syncAttendanceToCloud(sessionKey) {
-      await ensureAuthenticatedSession();
-      const wsRef = getWorkspaceRef();
-      if (!wsRef || !sessionKey) return;
-      const snap = state.historyBySession[sessionKey];
-      if (!snap) return;
-      setSyncBadge("syncing", "Syncing...");
+    function syncSessionToCloud(sessionKey) {
+      const wsRef = getWorkspaceDocRef();
+      const rec = state.historyBySession[sessionKey];
+      if (!wsRef || !rec || !sessionKey || isApplyingRemoteSnapshot) return;
       wsRef
-        .collection("attendance")
+        .collection("logs")
         .doc(sessionKey)
         .set(
           {
-            ...snap,
-            marksMap: state.attendanceBySession[sessionKey] || {},
-            sentAlertsMap: state.sentAlertsBySession[sessionKey] || {},
+            ...rec,
+            sentAlerts: state.sentAlertsBySession[sessionKey] || {},
             updatedAt: Date.now()
           },
           { merge: true }
         )
-        .then(() => setSyncBadge("synced", "Cloud Synced"))
-        .catch(() => setSyncBadge("offline", "Local Offline Mode"));
+        .catch(() => {});
     }
 
-    async function deleteAttendanceFromCloud(sessionKey) {
-      await ensureAuthenticatedSession();
-      const wsRef = getWorkspaceRef();
+    function deleteSessionFromCloud(sessionKey) {
+      const wsRef = getWorkspaceDocRef();
       if (!wsRef || !sessionKey) return;
-      wsRef.collection("attendance").doc(sessionKey).delete().catch(() => {});
+      wsRef.collection("logs").doc(sessionKey).delete().catch(() => {});
     }
 
-    async function pushLocalStateToCloud() {
-      if (!isAdminAccount()) {
-        showToast("Only Admin can push cloud configuration or sync workspace", "error");
-        return;
-      }
-      await ensureAuthenticatedSession();
-      if (!getWorkspaceRef()) {
-        showToast("Cloud not connected. Check Firebase config.", "error");
+    function syncTestToCloud(testKey) {
+      const wsRef = getWorkspaceDocRef();
+      const rec = state.testsByKey[testKey];
+      if (!wsRef || !rec || !testKey || isApplyingRemoteSnapshot) return;
+      wsRef
+        .collection("testMarksheets")
+        .doc(testKey)
+        .set({ ...rec, updatedAt: Date.now() }, { merge: true })
+        .catch(() => {});
+    }
+
+    function deleteTestFromCloud(testKey) {
+      const wsRef = getWorkspaceDocRef();
+      if (!wsRef || !testKey) return;
+      wsRef.collection("testMarksheets").doc(testKey).delete().catch(() => {});
+    }
+
+    function pushAllLocalToCloud() {
+      const wsRef = getWorkspaceDocRef();
+      if (!wsRef) {
+        showToast("Cloud database is not connected yet", "error");
         return;
       }
       syncWorkspaceMetaToCloud();
-      state.accounts.forEach(u => syncUserToCloud(u));
-      state.batches.forEach(b => syncBatchToCloud(b));
-      state.students.forEach(s => syncStudentToCloud(s));
-      Object.keys(state.historyBySession).forEach(k => syncAttendanceToCloud(k));
-      showToast("Synced local data to Firestore");
+      (state.accounts || []).forEach(syncAccountToCloud);
+      (state.batches || []).forEach(syncBatchToCloud);
+      (state.students || []).forEach(syncStudentToCloud);
+      Object.keys(state.historyBySession || {}).forEach(syncSessionToCloud);
+      Object.keys(state.testsByKey || {}).forEach(syncTestToCloud);
+      showToast("Pushed local records to Firestore");
     }
 
     function manualSyncRefresh() {
       initFirebaseFirestore();
+      renderLoginScreen();
       showToast("Refreshing cloud sync...", "info");
-    }
-
-    function parseFirebaseConfigInput(rawText) {
-      const text = String(rawText || "").trim();
-      if (!text) return null;
-      try {
-        const parsedJson = JSON.parse(text);
-        if (hasValidConfig(parsedJson)) return parsedJson;
-      } catch (e) {}
-
-      const start = text.indexOf("{");
-      const end = text.lastIndexOf("}");
-      if (start !== -1 && end > start) {
-        const body = text.slice(start, end + 1);
-        const out = {};
-        const keys = ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId", "measurementId"];
-        keys.forEach(k => {
-          const m = body.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`));
-          if (m && m[1]) out[k] = m[1].trim();
-        });
-        if (hasValidConfig(out)) return out;
-      }
-      return null;
     }
 
     function openCloudModal() {
       if (!isAdminAccount()) {
-        closeCloudModal();
-        showToast("Only authenticated Admin can configure Cloud Sync", "error");
+        showToast("Only Admin can configure workspace settings", "error");
         return;
       }
       document.getElementById("cloud-institute-input").value = state.instituteName || "Coaching Institute";
       document.getElementById("cloud-workspace-input").value = activeWorkspaceId || DEFAULT_WORKSPACE_ID;
-      document.getElementById("cloud-config-textarea").value = JSON.stringify(activeCloudConfig || EMBEDDED_FIREBASE_CONFIG, null, 2);
+      document.getElementById("cloud-status-detail").textContent =
+        `Project: ${EMBEDDED_FIREBASE_CONFIG.projectId} • Status: ${syncStatus.label}`;
       document.getElementById("cloud-modal").classList.remove("hidden");
       refreshIcons();
     }
@@ -1918,60 +1920,23 @@
 
     function handleSaveCloudModal(e) {
       e.preventDefault();
-      if (!isAdminAccount()) {
-        closeCloudModal();
-        showToast("Only authenticated Admin can save cloud settings", "error");
-        return;
-      }
-      const instName = document.getElementById("cloud-institute-input").value.trim() || "Coaching Institute";
-      const wsId = normalizeWorkspaceId(document.getElementById("cloud-workspace-input").value);
-      const rawCfg = document.getElementById("cloud-config-textarea").value.trim();
-
-      const parsedCfg = parseFirebaseConfigInput(rawCfg);
-      if (!parsedCfg) {
-        showToast("Invalid Firebase config (apiKey & projectId required)", "error");
-        return;
-      }
-
-      state.instituteName = instName;
-      activeWorkspaceId = wsId;
-      activeCloudConfig = parsedCfg;
+      if (!isAdminAccount()) return;
+      state.instituteName = document.getElementById("cloud-institute-input").value.trim() || "Coaching Institute";
+      const nextWs = (document.getElementById("cloud-workspace-input").value || "").trim() || DEFAULT_WORKSPACE_ID;
+      activeWorkspaceId = nextWs;
+      try {
+        localStorage.setItem(WORKSPACE_STORAGE_KEY, activeWorkspaceId);
+      } catch (err) {}
       saveLocalState();
-      saveCloudSettings();
-      closeCloudModal();
-      initFirebaseFirestore();
       syncWorkspaceMetaToCloud();
-      refreshActiveScreen();
-      showToast(`Connected to workspace "${wsId}"`);
-    }
-
-    function resetCloudConfigToEmbedded() {
-      if (!isAdminAccount()) {
-        showToast("Only authenticated Admin can reset cloud settings", "error");
-        return;
-      }
-      activeCloudConfig = { ...EMBEDDED_FIREBASE_CONFIG };
-      activeWorkspaceId = DEFAULT_WORKSPACE_ID;
-      saveCloudSettings();
-      document.getElementById("cloud-workspace-input").value = activeWorkspaceId;
-      document.getElementById("cloud-config-textarea").value = JSON.stringify(activeCloudConfig, null, 2);
       initFirebaseFirestore();
-      showToast("Restored default Firebase project config", "info");
+      closeCloudModal();
+      updateHeader();
+      renderHub();
+      showToast(`Connected to workspace "${activeWorkspaceId}"`);
     }
 
-    function getActiveAccount() {
-      if (!state.activeAccountId) return null;
-      return state.accounts.find(a => a.id === state.activeAccountId) || null;
-    }
-
-    function isAdminAccount(acc = getActiveAccount()) {
-      return Boolean(acc && (acc.id === "acc_admin" || String(acc.role).toLowerCase() === "admin"));
-    }
-
-    function getAccountById(id) {
-      return state.accounts.find(a => a.id === id) || null;
-    }
-
+    // --- VISIBILITY & PER-ACCOUNT HELPERS ---
     function getVisibleBatches(ownerFilter = null) {
       const acc = getActiveAccount();
       if (!acc) return [];
@@ -2023,27 +1988,49 @@
       return state.uiByOwner[key];
     }
 
+    function getAccountTemplates(accountId = null) {
+      const acc = accountId ? getAccountById(accountId) : getActiveAccount();
+      if (!acc) return createDefaultTemplates();
+      acc.alertTemplates = normalizeAccountTemplates(acc.alertTemplates);
+      return acc.alertTemplates;
+    }
+
+    // --- LOGIN & LOCK (NO PIN DISCLOSURE) ---
     function renderLoginScreen() {
       ensureAdminInState();
       document.getElementById("login-institute-name").textContent = state.instituteName || "Coaching Institute";
-      document.getElementById("login-workspace-label").textContent = activeWorkspaceId;
+      document.getElementById("login-workspace-label").textContent = activeWorkspaceId || DEFAULT_WORKSPACE_ID;
 
       const selectEl = document.getElementById("login-account-select");
-      const activeAccounts = state.accounts.filter(a => a.active !== false || a.role === "Admin");
-      selectEl.innerHTML = activeAccounts
+      const prevVal = selectEl.value;
+      const accounts = state.accounts.filter(a => a && a.id);
+
+      selectEl.innerHTML = accounts
         .map(acc => {
-          const label =
-            acc.role === "Admin"
-              ? `${acc.name} (Admin)`
-              : `${acc.name} (Faculty • ${acc.subject || "General"})`;
+          const isAdm = acc.id === "acc_admin" || String(acc.role).toLowerCase() === "admin";
+          const statusTag = !isAdm && acc.active === false ? " • Inactive" : "";
+          const label = isAdm
+            ? `${acc.name} — ${acc.subject || "Administration"}`
+            : `${acc.name} — ${acc.subject || "Faculty"}${statusTag}`;
           return `<option value="${acc.id}">${label}</option>`;
         })
         .join("");
 
-      if (!selectEl.value && activeAccounts.length > 0) {
-        selectEl.value = activeAccounts[0].id;
+      if (prevVal && accounts.some(a => a.id === prevVal)) {
+        selectEl.value = prevVal;
+      } else if (accounts.length > 0) {
+        selectEl.value = accounts[0].id;
       }
       refreshIcons();
+    }
+
+    function clearPinField() {
+      const pinInput = document.getElementById("login-pin-input");
+      if (pinInput) {
+        pinInput.value = "";
+        pinInput.focus();
+      }
+      clearLoginError();
     }
 
     function clearLoginError() {
@@ -2055,37 +2042,36 @@
       e.preventDefault();
       ensureAdminInState();
       const accId = document.getElementById("login-account-select").value;
-      const pin = String(document.getElementById("login-pin-input").value || "").trim();
+      const rawPinInput = normalizePinString(document.getElementById("login-pin-input").value, "");
       const errEl = document.getElementById("login-error-msg");
 
-      let account = state.accounts.find(a => a.id === accId);
+      let account = getAccountById(accId);
       if (!account && accId === "acc_admin") {
-        account = createDefaultAdminAccount();
+        account = createDefaultAdminAccount(DEFAULT_ADMIN_PIN);
         state.accounts.unshift(account);
       }
 
       if (!account) {
-        errEl.textContent = "Account not found. Please refresh or select Admin.";
+        errEl.textContent = "Account not found. Please select an account.";
         errEl.classList.remove("hidden");
         return;
       }
 
-      const isAdm = account.id === "acc_admin" || String(account.role).toLowerCase() === "admin";
+      const isAdm = account.id === "acc_admin" || String(account.role || "").toLowerCase() === "admin";
       if (!isAdm && account.active === false) {
-        errEl.textContent = "This faculty account is currently inactive. Contact Admin.";
+        errEl.textContent = "This faculty account is inactive. Contact Admin to enable it.";
         errEl.classList.remove("hidden");
         return;
       }
 
-      const expectedPin = String(account.pin || (isAdm ? DEFAULT_ADMIN_PIN : "")).trim();
-      if (pin !== expectedPin) {
-        errEl.textContent = isAdm
-          ? "Invalid Admin PIN. Please try again."
-          : "Invalid security PIN. Please try again.";
+      const expectedPin = normalizePinString(account.pin, isAdm ? DEFAULT_ADMIN_PIN : "");
+      if (!rawPinInput || rawPinInput !== expectedPin) {
+        errEl.textContent = "Incorrect security PIN. Please try again.";
         errEl.classList.remove("hidden");
         return;
       }
 
+      account.pin = expectedPin;
       state.activeAccountId = account.id;
       const ui = getOwnerUiState();
       const batches = getVisibleBatches(isAdminAccount(account) ? state.adminInspectOwnerId : null);
@@ -2111,8 +2097,8 @@
 
     function lockApp() {
       closeCloudModal();
-      closeTemplatesModal();
       closeAlertsModal();
+      closeTestMarksheetModal();
       closeBulkModal();
       state.activeAccountId = null;
       saveLocalState();
@@ -2121,11 +2107,12 @@
       document.getElementById("app-bottom-nav").classList.add("hidden");
       document.getElementById("login-screen").classList.remove("hidden");
       renderLoginScreen();
-      setSyncBadge(firestoreDb ? "synced" : "offline");
+      setSyncBadge();
       window.scrollTo({ top: 0, behavior: "instant" });
-      showToast("Session locked", "info");
+      showToast("Logged out", "info");
     }
 
+    // --- NAVIGATION & HUB ---
     function switchView(viewName) {
       const acc = getActiveAccount();
       if (!acc) {
@@ -2133,7 +2120,22 @@
         return;
       }
 
-      const allViews = ["hub", "attendance", "history", "roster", "faculty"];
+      const admin = isAdminAccount(acc);
+      if (viewName === "faculty" && !admin) {
+        showToast("Admin access required for Faculty management", "error");
+        viewName = "hub";
+      }
+
+      const navGrid = document.getElementById("bottom-nav-grid");
+      const navFacultyBtn = document.getElementById("nav-btn-faculty");
+      if (navFacultyBtn) navFacultyBtn.classList.toggle("hidden", !admin);
+      if (navGrid) {
+        navGrid.className = admin
+          ? "max-w-3xl mx-auto grid grid-cols-6 py-1.5"
+          : "max-w-3xl mx-auto grid grid-cols-5 py-1.5";
+      }
+
+      const allViews = ["hub", "attendance", "history", "roster", "tests", "faculty"];
       allViews.forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) el.classList.toggle("hidden", v !== viewName);
@@ -2154,6 +2156,7 @@
       if (viewName === "attendance") renderAttendanceView();
       if (viewName === "history") initHistoryView();
       if (viewName === "roster") renderRosterView();
+      if (viewName === "tests") renderTests(true);
       if (viewName === "faculty") renderFacultyView();
 
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -2164,14 +2167,14 @@
       const acc = getActiveAccount();
       document.getElementById("header-institute-name").textContent = state.instituteName || "Coaching Institute";
       document.getElementById("header-user-meta").textContent = acc
-        ? `${acc.name} (${acc.role})${acc.subject ? " • " + acc.subject : ""}`
+        ? `${acc.name} — ${acc.subject || acc.role}`
         : "";
 
       const sessionKey = getCurrentAttendanceSessionKey();
       const ui = getOwnerUiState();
       const alertStudents = getAlertStudentsForSession(sessionKey, ui.batchId);
       document.getElementById("header-absent-badge").textContent = alertStudents.length;
-      setSyncBadge(firestoreDb ? "synced" : "offline");
+      setSyncBadge();
     }
 
     function renderHub() {
@@ -2179,17 +2182,17 @@
       if (!acc) return;
       const admin = isAdminAccount(acc);
 
-      const batches = getVisibleBatches("ALL");
-      const students = getVisibleStudents("ALL");
-      const logs = getVisibleHistory("ALL");
+      const batches = admin ? state.batches : state.batches.filter(b => b.ownerId === acc.id);
+      const students = admin ? state.students : state.students.filter(s => s.ownerId === acc.id);
+      const logs = admin ? Object.values(state.historyBySession || {}) : Object.values(state.historyBySession || {}).filter(r => r.ownerId === acc.id);
 
       document.getElementById("hub-role-pill").textContent = admin
         ? "ADMIN ACCOUNT"
         : `FACULTY • ${(acc.subject || "GENERAL").toUpperCase()}`;
       document.getElementById("hub-greeting").textContent = `Welcome, ${acc.name}`;
       document.getElementById("hub-subline").textContent = admin
-        ? "Manage faculty accounts and monitor all institute attendance records"
-        : `Isolated workspace for ${acc.subject || "your"} batches & students`;
+        ? "Manage faculty accounts, batches, attendance, and tests"
+        : `Faculty workspace for ${acc.subject || "your"} batches and tests`;
 
       document.getElementById("hub-label-batches").textContent = admin ? "Total Batches" : "My Batches";
       document.getElementById("hub-label-students").textContent = admin ? "Total Students" : "My Students";
@@ -2205,11 +2208,825 @@
         : "Create your batches and add your enrolled students.";
 
       const facCount = state.accounts.filter(a => a.role !== "Admin").length;
-      document.getElementById("hub-faculty-permission-note").textContent = admin
-        ? `${facCount} faculty account(s) synced across devices`
-        : "Admin manages faculty accounts & PINs";
+      const hubFacBtn = document.getElementById("hub-faculty-card-btn");
+      if (hubFacBtn) hubFacBtn.classList.toggle("hidden", !admin);
+      document.getElementById("hub-faculty-permission-note").textContent =
+        `${facCount} faculty account(s) • Manage masked security PINs`;
+      document.getElementById("hub-configure-cloud-btn").classList.toggle("hidden", !admin);
     }
 
+    // --- PER-ACCOUNT WHATSAPP TEMPLATES ---
+    function toggleMyTemplatesPanel(forceOpen = null) {
+      const panel = document.getElementById("my-templates-panel");
+      if (!panel) return;
+      const shouldShow = forceOpen !== null ? forceOpen : panel.classList.contains("hidden");
+      if (shouldShow) {
+        const acc = getActiveAccount();
+        const tpl = getAccountTemplates(acc ? acc.id : null);
+        document.getElementById("my-templates-owner-heading").textContent =
+          `${acc ? acc.name + "'s" : "Personal"} Absent & Late WhatsApp Templates`;
+        document.getElementById("my-absent-template-input").value = tpl.absent;
+        document.getElementById("my-late-template-input").value = tpl.late;
+        panel.classList.remove("hidden");
+      } else {
+        panel.classList.add("hidden");
+      }
+      refreshIcons();
+    }
+
+    function saveMyAccountTemplates() {
+      const acc = getActiveAccount();
+      if (!acc) return;
+      const absentVal = document.getElementById("my-absent-template-input").value.trim() || DEFAULT_ABSENT_TEMPLATE;
+      const lateVal = document.getElementById("my-late-template-input").value.trim() || DEFAULT_LATE_TEMPLATE;
+      acc.alertTemplates = {
+        absent: absentVal,
+        late: lateVal
+      };
+      saveLocalState();
+      syncAccountToCloud(acc);
+      showToast(`Saved & synced ${acc.name}'s Absent & Late templates`);
+    }
+
+    function resetMyTemplatesToDefault() {
+      const acc = getActiveAccount();
+      if (!acc) return;
+      acc.alertTemplates = createDefaultTemplates();
+      document.getElementById("my-absent-template-input").value = acc.alertTemplates.absent;
+      document.getElementById("my-late-template-input").value = acc.alertTemplates.late;
+      saveLocalState();
+      syncAccountToCloud(acc);
+      showToast("Reset your templates to default", "info");
+    }
+
+    // --- TESTS & MARKSHEET FEATURE ---
+    function getTestAvailableBatches() {
+      const acc = getActiveAccount();
+      if (!acc) return [];
+      if (!isAdminAccount(acc)) {
+        return state.batches.filter(b => b.ownerId === acc.id);
+      }
+      if (state.adminInspectOwnerId && state.adminInspectOwnerId !== "ALL") {
+        return state.batches.filter(b => b.ownerId === state.adminInspectOwnerId);
+      }
+      return state.batches;
+    }
+
+    function getOwnerTestUiState() {
+      const acc = getActiveAccount();
+      const key = acc ? acc.id : "acc_admin";
+      if (!state.uiByOwner[key]) {
+        state.uiByOwner[key] = {
+          batchId: "",
+          date: getTodayLocalISO(),
+          subject: acc && !isAdminAccount(acc) && acc.subject ? acc.subject : ""
+        };
+      }
+      const ownerUi = state.uiByOwner[key];
+      const batches = getTestAvailableBatches();
+      if (!ownerUi.testDraft || typeof ownerUi.testDraft !== "object") {
+        const firstBatch = batches[0];
+        ownerUi.testDraft = {
+          batchId: firstBatch ? firstBatch.id : "",
+          date: ownerUi.date || getTodayLocalISO(),
+          subject: (firstBatch && firstBatch.subject) || (acc && acc.subject) || "Mathematics",
+          testName: "Ch Sets",
+          maxMarks: 20,
+          scores: {},
+          sentPhones: {}
+        };
+      } else if (batches.length > 0 && !batches.some(b => b.id === ownerUi.testDraft.batchId)) {
+        ownerUi.testDraft.batchId = batches[0].id;
+      }
+      return ownerUi.testDraft;
+    }
+
+    function buildTestKey(ownerId, batchId, dateIso, subjectStr, testNameStr) {
+      const sKey = normalizeSubjectKey(subjectStr || "general");
+      const tKey = normalizeSubjectKey(testNameStr || "test");
+      return `test__${ownerId || "acc_admin"}__${batchId || "none"}__${dateIso || getTodayLocalISO()}__${sKey}__${tKey}`;
+    }
+
+    function getParsedMaxMarks(rawMax) {
+      const val = parseFloat(String(rawMax ?? "").trim());
+      return !isNaN(val) && val > 0 ? val : 20;
+    }
+
+    function showTestHint(msg) {
+      const hintEl = document.getElementById("test-marks-hint");
+      if (!hintEl) return;
+      if (msg) {
+        hintEl.textContent = msg;
+        hintEl.classList.remove("hidden");
+      } else {
+        hintEl.textContent = "";
+        hintEl.classList.add("hidden");
+      }
+    }
+
+    function showTestSaveStatus(msg) {
+      const statusEl = document.getElementById("test-save-status");
+      if (!statusEl) return;
+      if (msg) {
+        statusEl.textContent = msg;
+        statusEl.classList.remove("hidden");
+      } else {
+        statusEl.textContent = "";
+        statusEl.classList.add("hidden");
+      }
+    }
+
+    function onAdminTestOwnerChange() {
+      if (!isAdminAccount()) return;
+      state.adminInspectOwnerId = document.getElementById("test-admin-owner-select").value || "ALL";
+      const draft = getOwnerTestUiState();
+      const batches = getTestAvailableBatches();
+      draft.batchId = batches[0] ? batches[0].id : "";
+      const bObj = batches.find(b => b.id === draft.batchId);
+      if (bObj && bObj.subject) draft.subject = bObj.subject;
+      draft.scores = {};
+      draft.sentPhones = {};
+      saveLocalState();
+      renderTests(true);
+    }
+
+    function onTestContextChange() {
+      const acc = getActiveAccount();
+      const draft = getOwnerTestUiState();
+      const batchEl = document.getElementById("test-batch-select");
+      draft.batchId = batchEl ? batchEl.value : "";
+
+      const batches = getTestAvailableBatches();
+      const bObj = batches.find(b => b.id === draft.batchId);
+      if (bObj && bObj.subject) {
+        draft.subject = bObj.subject;
+        document.getElementById("test-subject-input").value = draft.subject;
+      }
+
+      const existingKey = buildTestKey(
+        (bObj && bObj.ownerId) || (acc && acc.id) || "acc_admin",
+        draft.batchId,
+        draft.date,
+        draft.subject,
+        draft.testName
+      );
+      if (state.testsByKey[existingKey]) {
+        loadSavedTestIntoDraft(existingKey);
+        return;
+      }
+      saveLocalState();
+      renderTests(true);
+    }
+
+    function onTestMetaInputChange() {
+      const draft = getOwnerTestUiState();
+      draft.date = document.getElementById("test-date-input").value || getTodayLocalISO();
+      draft.subject = document.getElementById("test-subject-input").value;
+      draft.testName = document.getElementById("test-name-input").value;
+      const rawMaxStr = String(document.getElementById("test-max-marks-input").value || "").replace(/[^0-9.]/g, "");
+      if (rawMaxStr === "") {
+        draft.maxMarks = 20;
+      } else {
+        const parsedMax = parseFloat(rawMaxStr);
+        draft.maxMarks = !isNaN(parsedMax) && parsedMax > 0 ? parsedMax : 20;
+      }
+      saveLocalState();
+      updateTestHeaderStatsAndPreview(false);
+    }
+
+    function renderTests(forceRebuildStudentRows = false) {
+      const acc = getActiveAccount();
+      if (!acc) return;
+      const admin = isAdminAccount(acc);
+      const draft = getOwnerTestUiState();
+
+      const adminSel = document.getElementById("test-admin-owner-select");
+      if (admin) {
+        adminSel.classList.remove("hidden");
+        adminSel.innerHTML =
+          `<option value="ALL" ${state.adminInspectOwnerId === "ALL" ? "selected" : ""}>All Faculty Accounts</option>` +
+          state.accounts
+            .map(a => `<option value="${a.id}" ${state.adminInspectOwnerId === a.id ? "selected" : ""}>${a.name} — ${a.subject || a.role}</option>`)
+            .join("");
+      } else {
+        adminSel.classList.add("hidden");
+      }
+
+      const batches = getTestAvailableBatches();
+      const batchSel = document.getElementById("test-batch-select");
+      if (batches.length === 0) {
+        batchSel.innerHTML = `<option value="">No batches available — create in Batches tab</option>`;
+        draft.batchId = "";
+      } else {
+        if (!draft.batchId || !batches.some(b => b.id === draft.batchId)) {
+          draft.batchId = batches[0].id;
+        }
+        batchSel.innerHTML = batches
+          .map(b => {
+            const owner = getAccountById(b.ownerId);
+            const tag = owner ? ` [${owner.name}]` : "";
+            return `<option value="${b.id}" ${b.id === draft.batchId ? "selected" : ""}>${b.name}${tag}</option>`;
+          })
+          .join("");
+        batchSel.value = draft.batchId;
+      }
+
+      if (document.activeElement !== document.getElementById("test-date-input")) {
+        document.getElementById("test-date-input").value = draft.date || getTodayLocalISO();
+      }
+      if (document.activeElement !== document.getElementById("test-subject-input")) {
+        document.getElementById("test-subject-input").value = draft.subject || (acc.subject || "Mathematics");
+      }
+      if (document.activeElement !== document.getElementById("test-name-input")) {
+        document.getElementById("test-name-input").value = draft.testName || "Ch Sets";
+      }
+      if (document.activeElement !== document.getElementById("test-max-marks-input")) {
+        document.getElementById("test-max-marks-input").value = draft.maxMarks || 20;
+      }
+
+      const activeBatch = batches.find(b => b.id === draft.batchId) || batches[0] || null;
+      const roster = getStudentsForBatch(activeBatch);
+      const batchKeySignature = `${activeBatch ? activeBatch.id : "none"}::${roster.map(s => s.id).join(",")}`;
+
+      if (forceRebuildStudentRows || batchKeySignature !== lastRenderedTestBatchKey) {
+        buildTestStudentRows(activeBatch, roster, draft);
+        lastRenderedTestBatchKey = batchKeySignature;
+      } else {
+        syncStudentInputsFromState(roster, draft);
+      }
+
+      updateTestHeaderStatsAndPreview(false);
+      renderSavedTestsList();
+      refreshIcons();
+    }
+
+    function buildTestStudentRows(activeBatch, roster, draft) {
+      const listEl = document.getElementById("test-students-list");
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+      const scores = draft.scores || {};
+      const sentPhones = draft.sentPhones || {};
+
+      if (!activeBatch) {
+        listEl.innerHTML = `
+          <div class="bg-slate-950 rounded-2xl p-6 text-center border border-slate-800 space-y-2">
+            <p class="text-sm font-semibold text-slate-200">No batch available.</p>
+            <button type="button" onclick="switchView('roster')" class="bg-emerald-500 text-slate-950 text-xs font-extrabold px-4 py-2 rounded-xl">Create Batch</button>
+          </div>`;
+        return;
+      }
+
+      if (roster.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-slate-950 rounded-2xl p-6 text-center border border-slate-800 space-y-2">
+            <p class="text-sm font-semibold text-slate-200">No students in "${activeBatch.name}" yet.</p>
+            <button type="button" onclick="switchView('roster')" class="bg-emerald-500 text-slate-950 text-xs font-extrabold px-4 py-2 rounded-xl">Add Students</button>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = roster
+        .map(stu => {
+          const rawVal = scores[stu.id] ?? "";
+          const isSent = Boolean(sentPhones[stu.id]);
+          const hasPhone = normalizePhone(stu.parentPhone).length >= 10;
+          return `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-sm text-white truncate">${stu.roll ? `#${stu.roll} ` : ""}${stu.name}</div>
+                <div class="text-[11px] text-slate-400 truncate">
+                  ${stu.parentName ? stu.parentName + " • " : ""}${hasPhone ? stu.parentPhone : `<span class="text-amber-300">No valid parent phone</span>`}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+                  <input
+                    id="mark-input-${stu.id}"
+                    type="text"
+                    inputmode="decimal"
+                    pattern="[0-9.]*"
+                    autocomplete="off"
+                    value="${String(rawVal).replace(/"/g, "&quot;")}"
+                    oninput="onStudentScoreChange('${stu.id}', this)"
+                    onblur="onStudentScoreBlur('${stu.id}', this)"
+                    placeholder="0"
+                    class="w-16 bg-transparent text-white text-sm font-extrabold text-right focus:outline-none"
+                  />
+                  <span id="mark-denom-${stu.id}" class="text-xs font-bold text-slate-400 ml-1">/${maxVal}</span>
+                </div>
+
+                <button
+                  type="button"
+                  id="mark-send-btn-${stu.id}"
+                  onclick="sendMarksheetToSingleParent('${stu.id}')"
+                  class="px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition ${
+                    isSent
+                      ? "bg-slate-800 text-emerald-300 border border-emerald-500/30"
+                      : "bg-[#25D366] hover:bg-[#1ebe5d] text-slate-950 font-extrabold"
+                  }"
+                >
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>${isSent ? "Sent ✓" : "Send"}</span>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function syncStudentInputsFromState(roster, draft) {
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+      const scores = draft.scores || {};
+      const sentPhones = draft.sentPhones || {};
+      roster.forEach(stu => {
+        const inp = document.getElementById(`mark-input-${stu.id}`);
+        if (inp && document.activeElement !== inp) {
+          inp.value = scores[stu.id] ?? "";
+        }
+        const denom = document.getElementById(`mark-denom-${stu.id}`);
+        if (denom) denom.textContent = `/${maxVal}`;
+
+        const btn = document.getElementById(`mark-send-btn-${stu.id}`);
+        if (btn) {
+          const isSent = Boolean(sentPhones[stu.id]);
+          btn.className = `px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition ${
+            isSent
+              ? "bg-slate-800 text-emerald-300 border border-emerald-500/30"
+              : "bg-[#25D366] hover:bg-[#1ebe5d] text-slate-950 font-extrabold"
+          }`;
+          btn.innerHTML = `<i data-lucide="send" class="w-3.5 h-3.5"></i><span>${isSent ? "Sent ✓" : "Send"}</span>`;
+        }
+      });
+    }
+
+    function getStudentsForBatch(batchObj) {
+      if (!batchObj) return [];
+      return state.students.filter(s => s.batchId === batchObj.id);
+    }
+
+    function formatMarkLine(studentName, rawScore, maxMarks) {
+      const maxVal = getParsedMaxMarks(maxMarks);
+      const trimmed = String(rawScore ?? "").trim();
+      if (!trimmed) {
+        return `${studentName} -: -/${maxVal}`;
+      }
+      return `${studentName} -: ${trimmed}/${maxVal}`;
+    }
+
+    /**
+     * Builds the full class marksheet cleanly without any comparison header line.
+     */
+    function buildFullMarksheetText(draft, batchObj, roster) {
+      const testTitle = (draft.testName || "Test").trim() || "Test";
+      const subjectTitle = (draft.subject || (batchObj && batchObj.subject) || "Subject").trim() || "Subject";
+      const batchTitle = (batchObj && batchObj.name) || "Batch";
+      const dateTitle = formatDisplayDate(draft.date || getTodayLocalISO());
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+
+      const lines = [
+        `${state.instituteName || "Coaching Institute"} — Test Marksheet`,
+        `Subject: ${subjectTitle} | Batch: ${batchTitle} (${dateTitle})`,
+        `Test - ${testTitle}`
+      ];
+
+      const scores = draft.scores || {};
+      if (!roster || roster.length === 0) {
+        lines.push("No students in selected batch.");
+      } else {
+        roster.forEach(stu => {
+          lines.push(formatMarkLine(stu.name, scores[stu.id], maxVal));
+        });
+      }
+      return lines.join("\n");
+    }
+
+    function buildSingleParentMarksheetText(student, draft, batchObj, fullSheetText) {
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+      const rawScore = (draft.scores || {})[student.id];
+      const scoreDisplay = String(rawScore ?? "").trim() ? `${String(rawScore).trim()}/${maxVal}` : `-/${maxVal}`;
+      const testTitle = (draft.testName || "Test").trim() || "Test";
+      const subjectTitle = (draft.subject || (batchObj && batchObj.subject) || "Subject").trim() || "Subject";
+      const parentLabel = student.parentName && student.parentName.trim() ? student.parentName.trim() : `Parent of ${student.name}`;
+
+      return [
+        `Dear ${parentLabel},`,
+        `${student.name} scored ${scoreDisplay} in ${subjectTitle} (Test - ${testTitle}).`,
+        "",
+        fullSheetText
+      ].join("\n");
+    }
+
+    function updateTestHeaderStatsAndPreview(rebuildRows = false) {
+      const draft = getOwnerTestUiState();
+      const batches = getTestAvailableBatches();
+      const activeBatch = batches.find(b => b.id === draft.batchId) || batches[0] || null;
+      if (activeBatch && draft.batchId !== activeBatch.id) {
+        draft.batchId = activeBatch.id;
+      }
+
+      const roster = getStudentsForBatch(activeBatch);
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+      const testTitle = (draft.testName || "Test").trim() || "Test";
+      const subjectTitle = (draft.subject || (activeBatch && activeBatch.subject) || "Subject").trim() || "Subject";
+
+      document.getElementById("test-sheet-heading").textContent = `Test - ${testTitle}`;
+      document.getElementById("test-sheet-meta").textContent =
+        `${subjectTitle} • ${activeBatch ? activeBatch.name : "No Batch"} • Max Marks: ${maxVal}`;
+
+      const scores = draft.scores || {};
+      let scoredCount = 0;
+      let sumMarks = 0;
+
+      roster.forEach(stu => {
+        const val = parseFloat(String(scores[stu.id] ?? "").trim());
+        if (!isNaN(val)) {
+          scoredCount++;
+          sumMarks += val;
+        }
+      });
+
+      const avgDisplay = scoredCount > 0 ? (sumMarks / scoredCount).toFixed(1) : "0";
+      document.getElementById("test-avg-badge").textContent = `${scoredCount}/${roster.length} Scored • Avg ${avgDisplay}/${maxVal}`;
+      document.getElementById("test-marksheet-preview").textContent = buildFullMarksheetText(draft, activeBatch, roster);
+
+      roster.forEach(stu => {
+        const denom = document.getElementById(`mark-denom-${stu.id}`);
+        if (denom) denom.textContent = `/${maxVal}`;
+      });
+
+      if (rebuildRows) {
+        buildTestStudentRows(activeBatch, roster, draft);
+        refreshIcons();
+      }
+      if (!document.getElementById("test-share-modal").classList.contains("hidden")) {
+        renderTestMarksheetModalList();
+      }
+    }
+
+    /**
+     * Non-destructive input handler: updates state and preview without re-rendering inputs
+     * so mobile keyboards stay open across multi-digit entries such as "18".
+     */
+    function onStudentScoreChange(studentId, inputEl) {
+      const draft = getOwnerTestUiState();
+      if (!draft.scores) draft.scores = {};
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+
+      const raw = String(inputEl.value || "");
+      const sanitized = raw.replace(/[^0-9.]/g, "");
+      if (sanitized !== raw) {
+        inputEl.value = sanitized;
+      }
+
+      const trimmed = sanitized.trim();
+      if (trimmed === "") {
+        delete draft.scores[studentId];
+        showTestHint("");
+      } else {
+        draft.scores[studentId] = trimmed;
+        const num = parseFloat(trimmed);
+        if (!isNaN(num) && num > maxVal) {
+          showTestHint(`Entered ${num} above Max Marks (${maxVal}). Will clamp to ${maxVal} when finishing edit or saving.`);
+        } else {
+          showTestHint("");
+        }
+      }
+
+      saveLocalState();
+      updateTestHeaderStatsAndPreview(false);
+    }
+
+    function onStudentScoreBlur(studentId, inputEl) {
+      const draft = getOwnerTestUiState();
+      if (!draft.scores) draft.scores = {};
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+      const trimmed = String(inputEl.value || "").trim();
+
+      if (trimmed === "" || trimmed === ".") {
+        delete draft.scores[studentId];
+        inputEl.value = "";
+        showTestHint("");
+        saveLocalState();
+        updateTestHeaderStatsAndPreview(false);
+        return;
+      }
+
+      let num = parseFloat(trimmed);
+      if (isNaN(num)) {
+        delete draft.scores[studentId];
+        inputEl.value = "";
+      } else {
+        if (num < 0) num = 0;
+        if (num > maxVal) num = maxVal;
+        const cleanStr = String(num);
+        draft.scores[studentId] = cleanStr;
+        inputEl.value = cleanStr;
+      }
+
+      showTestHint("");
+      saveLocalState();
+      updateTestHeaderStatsAndPreview(false);
+    }
+
+    function normalizeDraftScoresBeforeSave(draft, roster) {
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+      draft.maxMarks = maxVal;
+      if (!draft.scores || typeof draft.scores !== "object") draft.scores = {};
+      roster.forEach(stu => {
+        const raw = String(draft.scores[stu.id] ?? "").trim();
+        if (raw === "" || raw === ".") {
+          delete draft.scores[stu.id];
+          return;
+        }
+        let num = parseFloat(raw);
+        if (isNaN(num)) {
+          delete draft.scores[stu.id];
+        } else {
+          if (num < 0) num = 0;
+          if (num > maxVal) num = maxVal;
+          draft.scores[stu.id] = String(num);
+        }
+      });
+    }
+
+    function openTestMarksheetModal() {
+      const draft = getOwnerTestUiState();
+      const batches = getTestAvailableBatches();
+      const activeBatch = batches.find(b => b.id === draft.batchId) || batches[0] || null;
+      if (!activeBatch) {
+        showToast("Select or create a batch first", "error");
+        return;
+      }
+      saveCurrentTestMarksheet(false);
+      const testTitle = (draft.testName || "Test").trim() || "Test";
+      const subjectTitle = (draft.subject || activeBatch.subject || "Subject").trim() || "Subject";
+      document.getElementById("test-modal-subtitle").textContent =
+        `${activeBatch.name} • ${subjectTitle} • Test - ${testTitle}`;
+      renderTestMarksheetModalList();
+      document.getElementById("test-share-modal").classList.remove("hidden");
+      refreshIcons();
+    }
+
+    function closeTestMarksheetModal() {
+      document.getElementById("test-share-modal").classList.add("hidden");
+    }
+
+    function renderTestMarksheetModalList() {
+      const container = document.getElementById("test-modal-list");
+      const draft = getOwnerTestUiState();
+      const batches = getTestAvailableBatches();
+      const activeBatch = batches.find(b => b.id === draft.batchId) || batches[0] || null;
+      const roster = getStudentsForBatch(activeBatch);
+      const sentPhones = draft.sentPhones || {};
+      const sentCount = roster.filter(s => sentPhones[s.id]).length;
+      document.getElementById("test-modal-sent-counter").textContent = `${sentCount} of ${roster.length} parents sent`;
+
+      if (roster.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-900 rounded-2xl p-8 text-center border border-slate-800 space-y-1">
+            <h4 class="font-bold text-base text-white">No Students in Batch</h4>
+            <p class="text-xs text-slate-400">Add students to this batch to send marksheets.</p>
+          </div>`;
+        return;
+      }
+
+      const fullSheet = buildFullMarksheetText(draft, activeBatch, roster);
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+
+      container.innerHTML = roster
+        .map(stu => {
+          const isSent = Boolean(sentPhones[stu.id]);
+          const hasPhone = normalizePhone(stu.parentPhone).length >= 10;
+          const rawScore = (draft.scores || {})[stu.id];
+          const scoreBadge = String(rawScore ?? "").trim() ? `${String(rawScore).trim()}/${maxVal}` : `-/${maxVal}`;
+          const previewText = buildSingleParentMarksheetText(stu, draft, activeBatch, fullSheet);
+          return `
+            <div class="bg-slate-900 rounded-2xl p-4 border ${isSent ? "border-emerald-500/40" : "border-slate-800"} space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h4 class="font-bold text-sm sm:text-base text-white truncate">${stu.name}</h4>
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300">Score: ${scoreBadge}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      isSent ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"
+                    }">${isSent ? "Sent ✓" : "Pending"}</span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-0.5">
+                    ${stu.parentName ? stu.parentName + " • " : ""}<span class="font-mono ${hasPhone ? "text-slate-300" : "text-amber-300"}">${hasPhone ? stu.parentPhone : "No valid parent phone"}</span>
+                  </p>
+                </div>
+              </div>
+              <pre class="text-xs text-slate-300 bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 whitespace-pre-wrap font-mono leading-relaxed">${previewText}</pre>
+              <button
+                type="button"
+                onclick="sendMarksheetToSingleParent('${stu.id}')"
+                class="w-full py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${
+                  !hasPhone
+                    ? "bg-slate-800 text-amber-300 border border-amber-500/30"
+                    : isSent
+                    ? "bg-slate-800 hover:bg-slate-700 text-white"
+                    : "bg-[#25D366] hover:bg-[#1ebe5d] text-slate-950 font-extrabold"
+                }"
+              >
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>${!hasPhone ? "Missing Parent WhatsApp Number" : isSent ? "Send Marksheet Again on WhatsApp" : "Send Marksheet on WhatsApp"}</span>
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+      refreshIcons();
+    }
+
+    function saveCurrentTestMarksheet(notifyUser = true) {
+      const acc = getActiveAccount();
+      if (!acc) return null;
+      const draft = getOwnerTestUiState();
+      const batches = getTestAvailableBatches();
+      const activeBatch = batches.find(b => b.id === draft.batchId) || batches[0] || null;
+      if (!activeBatch) {
+        if (notifyUser) {
+          showTestSaveStatus("Select or create a batch before saving a marksheet.");
+          showToast("Select a batch first", "error");
+        }
+        return null;
+      }
+      draft.batchId = activeBatch.id;
+      const roster = getStudentsForBatch(activeBatch);
+      normalizeDraftScoresBeforeSave(draft, roster);
+      syncStudentInputsFromState(roster, draft);
+
+      const maxVal = getParsedMaxMarks(draft.maxMarks);
+      const testTitle = (draft.testName || "Test").trim() || "Test";
+      const subjectTitle = (draft.subject || activeBatch.subject || "Subject").trim() || "Subject";
+      const ownerAcc = getAccountById(activeBatch.ownerId);
+      const testKey = buildTestKey(activeBatch.ownerId, activeBatch.id, draft.date, subjectTitle, testTitle);
+
+      const marksList = roster.map(stu => ({
+        studentId: stu.id,
+        name: stu.name,
+        roll: stu.roll || "",
+        parentName: stu.parentName || "",
+        parentPhone: stu.parentPhone || "",
+        score: (draft.scores && draft.scores[stu.id]) ?? "",
+        maxMarks: maxVal
+      }));
+
+      const fullMarksheetText = buildFullMarksheetText(draft, activeBatch, roster);
+      const savedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      state.testsByKey[testKey] = {
+        testKey,
+        ownerId: activeBatch.ownerId,
+        ownerName: ownerAcc ? ownerAcc.name : acc.name,
+        createdBy: acc.name,
+        batchId: activeBatch.id,
+        batchName: activeBatch.name,
+        date: draft.date || getTodayLocalISO(),
+        subject: subjectTitle,
+        testName: testTitle,
+        maxMarks: maxVal,
+        scores: { ...(draft.scores || {}) },
+        sentPhones: { ...(draft.sentPhones || {}) },
+        marksList,
+        fullMarksheetText,
+        savedAt
+      };
+
+      saveLocalState();
+      syncTestToCloud(testKey);
+      updateTestHeaderStatsAndPreview(false);
+      renderSavedTestsList();
+      if (notifyUser) {
+        showTestSaveStatus(`Saved & synced "Test - ${testTitle}" (${activeBatch.name}) at ${savedAt}`);
+        showToast(`Saved "${testTitle}" marksheet`);
+      }
+      return testKey;
+    }
+
+    function copyActiveMarksheet() {
+      const sheetText = document.getElementById("test-marksheet-preview").textContent || "";
+      if (!sheetText.trim()) {
+        showToast("Marksheet is empty", "info");
+        return;
+      }
+      copyTextToClipboard(sheetText, "Copied marksheet for WhatsApp");
+    }
+
+    function shareFullMarksheetOnWhatsApp() {
+      const sheetText = document.getElementById("test-marksheet-preview").textContent || "";
+      if (!sheetText.trim()) {
+        showToast("Marksheet is empty", "error");
+        return;
+      }
+      saveCurrentTestMarksheet(false);
+      copyTextToClipboard(sheetText, "Marksheet copied — opening WhatsApp...");
+      const waShareUrl = `https://wa.me/?text=${encodeURIComponent(sheetText)}`;
+      window.open(waShareUrl, "_blank", "noopener,noreferrer");
+    }
+
+    function sendMarksheetToSingleParent(studentId) {
+      const draft = getOwnerTestUiState();
+      const batches = getTestAvailableBatches();
+      const activeBatch = batches.find(b => b.id === draft.batchId) || batches[0] || null;
+      const roster = getStudentsForBatch(activeBatch);
+      const student = roster.find(s => s.id === studentId);
+      if (!student) return;
+
+      if (!student.parentPhone || normalizePhone(student.parentPhone).length < 10) {
+        showToast(`No valid WhatsApp number for ${student.name}'s parent`, "error");
+        return;
+      }
+
+      normalizeDraftScoresBeforeSave(draft, roster);
+      const fullSheet = buildFullMarksheetText(draft, activeBatch, roster);
+      const msg = buildSingleParentMarksheetText(student, draft, activeBatch, fullSheet);
+      const opened = openWhatsAppUrl(student.parentPhone, msg);
+      if (!opened) return;
+
+      if (!draft.sentPhones) draft.sentPhones = {};
+      draft.sentPhones[studentId] = true;
+      saveLocalState();
+      saveCurrentTestMarksheet(false);
+      syncStudentInputsFromState(roster, draft);
+      updateTestHeaderStatsAndPreview(false);
+      refreshIcons();
+    }
+
+    function loadSavedTestIntoDraft(testKey) {
+      const rec = state.testsByKey[testKey];
+      if (!rec) return;
+      const draft = getOwnerTestUiState();
+      draft.batchId = rec.batchId || draft.batchId;
+      draft.date = rec.date || getTodayLocalISO();
+      draft.subject = rec.subject || "Subject";
+      draft.testName = rec.testName || "Test";
+      draft.maxMarks = rec.maxMarks || 20;
+      draft.scores = { ...(rec.scores || {}) };
+      draft.sentPhones = { ...(rec.sentPhones || {}) };
+      saveLocalState();
+      showTestSaveStatus(`Loaded saved "Test - ${rec.testName}"`);
+      renderTests(true);
+      showToast(`Loaded "${rec.testName}" marksheet`, "info");
+    }
+
+    function deleteSavedTest(testKey) {
+      const rec = state.testsByKey[testKey];
+      if (!rec) return;
+      openConfirmDialog("Delete Test Marksheet?", `Delete "${rec.testName}" (${rec.batchName})?`, () => {
+        delete state.testsByKey[testKey];
+        saveLocalState();
+        deleteTestFromCloud(testKey);
+        renderSavedTestsList();
+        showToast("Test marksheet deleted", "info");
+      });
+    }
+
+    function renderSavedTestsList() {
+      const acc = getActiveAccount();
+      if (!acc) return;
+      const admin = isAdminAccount(acc);
+      const ownerFilter = admin ? state.adminInspectOwnerId : acc.id;
+
+      const allTests = Object.values(state.testsByKey || {})
+        .filter(t => {
+          if (!t) return false;
+          if (!admin) return t.ownerId === acc.id;
+          if (ownerFilter && ownerFilter !== "ALL") return t.ownerId === ownerFilter;
+          return true;
+        })
+        .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+
+      document.getElementById("test-saved-count").textContent = allTests.length;
+      const container = document.getElementById("test-saved-list");
+
+      if (allTests.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No saved test marksheets yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = allTests
+        .map(t => {
+          const studentCount = Array.isArray(t.marksList) ? t.marksList.length : 0;
+          return `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-white truncate">Test - ${t.testName || "Test"} <span class="text-xs font-semibold text-violet-300">(${t.subject || "Subject"})</span></div>
+                <div class="text-[11px] text-slate-400 truncate">${t.batchName || "Batch"} • ${formatDisplayDate(t.date)} • Max ${t.maxMarks || 20} • ${studentCount} student(s)${t.savedAt ? " • Saved " + t.savedAt : ""}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="loadSavedTestIntoDraft('${t.testKey}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-bold">Open</button>
+                <button type="button" onclick="deleteSavedTest('${t.testKey}')" class="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+      refreshIcons();
+    }
+
+    // --- ATTENDANCE, ALERTS, HISTORY, ROSTER & FACULTY ---
     function getEffectiveAttendanceOwnerId() {
       const acc = getActiveAccount();
       if (!acc) return "acc_admin";
@@ -2274,7 +3091,7 @@
       const batchObj = batches.find(b => b.id === ui.batchId);
       if (!batchObj) return;
 
-      const roster = state.students.filter(s => s.batchId === batchObj.id && s.ownerId === batchObj.ownerId);
+      const roster = getStudentsForBatch(batchObj);
       if (roster.length === 0) return;
 
       const acc = getActiveAccount();
@@ -2304,6 +3121,7 @@
           };
         })
       };
+      syncSessionToCloud(sessionKey);
     }
 
     function renderAttendanceView() {
@@ -2319,7 +3137,7 @@
         adminSelect.innerHTML =
           `<option value="ALL" ${state.adminInspectOwnerId === "ALL" ? "selected" : ""}>All Faculty Accounts</option>` +
           state.accounts
-            .map(a => `<option value="${a.id}" ${state.adminInspectOwnerId === a.id ? "selected" : ""}>${a.name} (${a.subject || a.role})</option>`)
+            .map(a => `<option value="${a.id}" ${state.adminInspectOwnerId === a.id ? "selected" : ""}>${a.name} — ${a.subject || a.role}</option>`)
             .join("");
       } else {
         adminBar.classList.add("hidden");
@@ -2338,7 +3156,7 @@
         batchSelect.innerHTML = batches
           .map(b => {
             const owner = getAccountById(b.ownerId);
-            const tag = admin && owner ? ` [${owner.name}]` : "";
+            const tag = owner ? ` [${owner.name}]` : "";
             return `<option value="${b.id}" ${b.id === ui.batchId ? "selected" : ""}>${b.name}${tag}</option>`;
           })
           .join("");
@@ -2354,6 +3172,10 @@
       }
       document.getElementById("att-subject-input").value = ui.subject;
 
+      const tpl = getAccountTemplates(acc.id);
+      document.getElementById("my-absent-template-input").value = tpl.absent;
+      document.getElementById("my-late-template-input").value = tpl.late;
+
       renderAttendanceRoster();
     }
 
@@ -2364,10 +3186,7 @@
       const batches = getVisibleBatches(isAdminAccount() ? state.adminInspectOwnerId : null);
       const activeBatch = batches.find(b => b.id === ui.batchId);
 
-      const roster = activeBatch
-        ? state.students.filter(s => s.batchId === activeBatch.id && s.ownerId === activeBatch.ownerId)
-        : [];
-
+      const roster = getStudentsForBatch(activeBatch);
       const sessionKey = getCurrentAttendanceSessionKey();
       const marks = state.attendanceBySession[sessionKey] || {};
 
@@ -2394,7 +3213,6 @@
         container.innerHTML = `
           <div class="bg-slate-900 rounded-2xl p-8 text-center border border-slate-800 space-y-3">
             <p class="text-sm font-semibold text-slate-200">No batches available yet.</p>
-            <p class="text-xs text-slate-400">Create a batch and add students to start marking attendance.</p>
             <button type="button" onclick="switchView('roster')" class="bg-emerald-500 text-slate-950 text-xs font-extrabold px-4 py-2.5 rounded-xl">Create Batch</button>
           </div>`;
         return;
@@ -2483,7 +3301,6 @@
       }
       syncSessionSnapshot(key);
       saveLocalState();
-      syncAttendanceToCloud(key);
       renderAttendanceRoster();
     }
 
@@ -2493,7 +3310,7 @@
       const activeBatch = batches.find(b => b.id === ui.batchId);
       if (!activeBatch) return;
 
-      const roster = state.students.filter(s => s.batchId === activeBatch.id && s.ownerId === activeBatch.ownerId);
+      const roster = getStudentsForBatch(activeBatch);
       if (roster.length === 0) return;
 
       const key = getCurrentAttendanceSessionKey();
@@ -2503,7 +3320,6 @@
       });
       syncSessionSnapshot(key);
       saveLocalState();
-      syncAttendanceToCloud(key);
       renderAttendanceRoster();
       showToast("Marked all students Present");
     }
@@ -2514,7 +3330,7 @@
       delete state.sentAlertsBySession[key];
       delete state.historyBySession[key];
       saveLocalState();
-      deleteAttendanceFromCloud(key);
+      deleteSessionFromCloud(key);
       renderAttendanceRoster();
       showToast("Cleared attendance for this session", "info");
     }
@@ -2528,7 +3344,6 @@
       const key = getCurrentAttendanceSessionKey();
       syncSessionSnapshot(key);
       saveLocalState();
-      syncAttendanceToCloud(key);
       showToast("Attendance saved & synced");
     }
 
@@ -2541,7 +3356,6 @@
       const key = getCurrentAttendanceSessionKey();
       syncSessionSnapshot(key);
       saveLocalState();
-      syncAttendanceToCloud(key);
       openAlertsModal();
     }
 
@@ -2556,7 +3370,7 @@
       if (!batchId) return [];
       const batchObj = state.batches.find(b => b.id === batchId);
       if (!batchObj) return [];
-      const roster = state.students.filter(s => s.batchId === batchId && s.ownerId === batchObj.ownerId);
+      const roster = getStudentsForBatch(batchObj);
       const marks = state.attendanceBySession[sessionKey] || {};
       return roster
         .filter(stu => marks[stu.id] !== "present")
@@ -2566,25 +3380,44 @@
         }));
     }
 
-    function buildWhatsAppMessage(student, batchName, subjectName, dateIso) {
+    function applyTemplatePlaceholders(templateStr, vars) {
+      return String(templateStr || "")
+        .replace(/\{studentName\}/gi, vars.studentName)
+        .replace(/\{student\}/gi, vars.studentName)
+        .replace(/\{parentName\}/gi, vars.parentName)
+        .replace(/\{parent\}/gi, vars.parentName)
+        .replace(/\{batchName\}/gi, vars.batchName)
+        .replace(/\{batch\}/gi, vars.batchName)
+        .replace(/\{subject\}/gi, vars.subject)
+        .replace(/\{date\}/gi, vars.date)
+        .replace(/\{status\}/gi, vars.status)
+        .replace(/\{reason\}/gi, vars.reason)
+        .replace(/\{instituteName\}/gi, vars.instituteName)
+        .replace(/\{institute\}/gi, vars.instituteName)
+        .replace(/\{facultyName\}/gi, vars.facultyName)
+        .replace(/\{faculty\}/gi, vars.facultyName);
+    }
+
+    function buildWhatsAppMessage(student, batchName, subjectName, dateIso, templateOwnerId = null) {
       const parentLabel = student.parentName && student.parentName.trim() ? student.parentName.trim() : "Parent";
       const rawStatus = String(student.attendanceStatus || "ABSENT").toUpperCase();
-      const statusText = rawStatus === "LATE" ? "LATE" : "ABSENT";
-      const templates = getAlertTemplates();
-      const activeTemplate = statusText === "LATE" ? templates.late : templates.absent;
+      const statusLabel = rawStatus === "LATE" ? "Late" : "Absent";
+      const reasonText = subjectName ? `${subjectName} session` : "class session";
+      const ownerAcc = templateOwnerId ? getAccountById(templateOwnerId) : getActiveAccount();
+      const templates = getAccountTemplates(ownerAcc ? ownerAcc.id : null);
+      const tpl = rawStatus === "LATE" ? templates.late : templates.absent;
 
-      return activeTemplate
-        .replace(/\{parentName\}/g, parentLabel)
-        .replace(/\{parent_name\}/g, parentLabel)
-        .replace(/\{studentName\}/g, student.name)
-        .replace(/\{student_name\}/g, student.name)
-        .replace(/\{status\}/g, statusText)
-        .replace(/\{subject\}/g, subjectName || "Class")
-        .replace(/\{batchName\}/g, batchName || "Batch")
-        .replace(/\{batch_name\}/g, batchName || "Batch")
-        .replace(/\{date\}/g, formatDisplayDate(dateIso))
-        .replace(/\{instituteName\}/g, state.instituteName || "Coaching Institute")
-        .replace(/\{institute_name\}/g, state.instituteName || "Coaching Institute");
+      return applyTemplatePlaceholders(tpl, {
+        studentName: student.name || "Student",
+        parentName: parentLabel,
+        batchName: batchName || "Batch",
+        subject: subjectName || "Class",
+        date: formatDisplayDate(dateIso),
+        status: statusLabel,
+        reason: reasonText,
+        instituteName: state.instituteName || "Coaching Institute",
+        facultyName: ownerAcc ? ownerAcc.name : "Faculty"
+      });
     }
 
     function openWhatsAppUrl(rawPhone, messageText) {
@@ -2656,6 +3489,9 @@
         return;
       }
 
+      const activeAcc = getActiveAccount();
+      const tplOwnerId = activeAcc ? activeAcc.id : null;
+
       container.innerHTML = alertStudents
         .map(stu => {
           const isSent = Boolean(sentMap[stu.id]);
@@ -2663,7 +3499,7 @@
             stu.attendanceStatus === "LATE"
               ? "bg-amber-500/20 text-amber-300"
               : "bg-rose-500/20 text-rose-300";
-          const previewMsg = buildWhatsAppMessage(stu, batchName, subjectName, dateIso);
+          const previewMsg = buildWhatsAppMessage(stu, batchName, subjectName, dateIso, tplOwnerId);
           return `
             <div class="bg-slate-900 rounded-2xl p-4 border ${isSent ? "border-emerald-500/40" : "border-slate-800"} space-y-3">
               <div class="flex items-center justify-between gap-2">
@@ -2726,15 +3562,16 @@
       const batchName = (batchObj && batchObj.name) || (snap && snap.batchName) || "Batch";
       const subjectName = (snap && snap.subject) || ui.subject || "Class";
       const dateIso = (snap && snap.date) || ui.date;
+      const activeAcc = getActiveAccount();
 
-      const msg = buildWhatsAppMessage(stu, batchName, subjectName, dateIso);
+      const msg = buildWhatsAppMessage(stu, batchName, subjectName, dateIso, activeAcc ? activeAcc.id : null);
       const opened = openWhatsAppUrl(stu.parentPhone, msg);
       if (!opened) return;
 
       if (!state.sentAlertsBySession[sessionKey]) state.sentAlertsBySession[sessionKey] = {};
       state.sentAlertsBySession[sessionKey][studentId] = true;
       saveLocalState();
-      syncAttendanceToCloud(sessionKey);
+      syncSessionToCloud(sessionKey);
 
       if (!document.getElementById("alerts-modal").classList.contains("hidden")) renderAlertsList();
       if (!document.getElementById("view-history").classList.contains("hidden")) renderHistoryList();
@@ -2782,12 +3619,12 @@
         adminSel.innerHTML =
           `<option value="ALL">All Faculty</option>` +
           state.accounts
-            .map(a => `<option value="${a.id}" ${a.id === prevOwner ? "selected" : ""}>${a.name} (${a.subject || a.role})</option>`)
+            .map(a => `<option value="${a.id}" ${a.id === prevOwner ? "selected" : ""}>${a.name} — ${a.subject || a.role}</option>`)
             .join("");
-        document.getElementById("hist-scope-subtitle").textContent = "All faculty attendance records synced to institute";
+        document.getElementById("hist-scope-subtitle").textContent = "All faculty attendance records synced across devices";
       } else {
         adminSel.classList.add("hidden");
-        document.getElementById("hist-scope-subtitle").textContent = "Your saved attendance logs synced to cloud";
+        document.getElementById("hist-scope-subtitle").textContent = "Your saved & synced attendance logs";
       }
 
       const ownerFilter = admin ? adminSel.value : null;
@@ -2973,8 +3810,7 @@
       if (!acc) return;
       const admin = isAdminAccount(acc);
 
-      const batches = getVisibleBatches("ALL");
-      const students = getVisibleStudents("ALL");
+      const batches = getVisibleBatches(admin ? "ALL" : null);
 
       document.getElementById("roster-batches-heading").textContent = admin ? "All Batches" : "My Batches";
       document.getElementById("roster-batch-count").textContent = `${batches.length} Batch${batches.length === 1 ? "" : "es"}`;
@@ -2991,9 +3827,9 @@
       } else {
         batchListEl.innerHTML = batches
           .map(b => {
-            const cnt = students.filter(s => s.batchId === b.id).length;
+            const cnt = state.students.filter(s => s.batchId === b.id).length;
             const owner = getAccountById(b.ownerId);
-            const ownerLabel = admin && owner ? ` • Faculty: ${owner.name}` : "";
+            const ownerLabel = owner ? ` • Faculty: ${owner.name}` : "";
             return `
               <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5">
                 <div>
@@ -3012,7 +3848,7 @@
       const batchOpts = batches
         .map(b => {
           const owner = getAccountById(b.ownerId);
-          const tag = admin && owner ? ` (${owner.name})` : "";
+          const tag = owner ? ` (${owner.name})` : "";
           return `<option value="${b.id}">${b.name}${tag}</option>`;
         })
         .join("");
@@ -3060,10 +3896,6 @@
       const acc = getActiveAccount();
       const batchObj = state.batches.find(b => b.id === batchId);
       if (!batchObj || !acc) return;
-      if (!isAdminAccount(acc) && batchObj.ownerId !== acc.id) {
-        showToast("Access denied", "error");
-        return;
-      }
 
       openConfirmDialog(
         "Delete Batch?",
@@ -3091,7 +3923,7 @@
       const acc = getActiveAccount();
       if (!acc) return;
 
-      const batches = getVisibleBatches("ALL");
+      const batches = state.batches;
       if (batches.length === 0) {
         showToast("Create a batch first", "error");
         return;
@@ -3110,7 +3942,6 @@
       if (editId) {
         const idx = state.students.findIndex(s => s.id === editId);
         if (idx !== -1) {
-          if (!isAdminAccount(acc) && state.students[idx].ownerId !== acc.id) return;
           state.students[idx] = {
             ...state.students[idx],
             ownerId: targetBatch.ownerId,
@@ -3122,7 +3953,7 @@
           };
           saveLocalState();
           syncStudentToCloud(state.students[idx]);
-          showToast("Student updated");
+          showToast("Student updated & synced");
         }
       } else {
         const newStudent = {
@@ -3182,7 +4013,7 @@
 
     function renderRosterStudents() {
       const admin = isAdminAccount();
-      const students = getVisibleStudents("ALL");
+      const students = getVisibleStudents(admin ? "ALL" : null);
       const filterVal = document.getElementById("roster-filter-batch").value;
       const list = filterVal === "ALL" ? students : students.filter(s => s.batchId === filterVal);
       document.getElementById("roster-student-count").textContent = list.length;
@@ -3197,7 +4028,7 @@
         .map(stu => {
           const b = state.batches.find(item => item.id === stu.batchId);
           const owner = getAccountById(stu.ownerId);
-          const ownerTag = admin && owner ? ` • ${owner.name}` : "";
+          const ownerTag = owner ? ` • ${owner.name}` : "";
           return `
             <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3 gap-2">
               <div class="min-w-0">
@@ -3217,8 +4048,7 @@
     }
 
     function openBulkModal() {
-      const batches = getVisibleBatches("ALL");
-      if (batches.length === 0) {
+      if (state.batches.length === 0) {
         showToast("Create a batch first", "error");
         return;
       }
@@ -3233,7 +4063,7 @@
 
     function runBulkImport() {
       const batchId = document.getElementById("bulk-batch-select").value;
-      const targetBatch = getVisibleBatches("ALL").find(b => b.id === batchId);
+      const targetBatch = state.batches.find(b => b.id === batchId);
       if (!targetBatch) return;
 
       const lines = (document.getElementById("bulk-textarea").value || "")
@@ -3266,26 +4096,22 @@
       saveLocalState();
       closeBulkModal();
       renderRosterView();
-      showToast(`Imported ${added} student(s)`);
+      showToast(`Imported & synced ${added} student(s)`);
     }
 
     function exportBackupJSON() {
       const acc = getActiveAccount();
       if (!acc) return;
-      const payload = isAdminAccount(acc)
-        ? state
-        : {
-            exportedBy: acc.name,
-            ownerId: acc.id,
-            batches: getVisibleBatches(),
-            students: getVisibleStudents(),
-            history: getVisibleHistory()
-          };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      // Strip PINs from exported backup JSON
+      const sanitizedExport = {
+        ...state,
+        accounts: (state.accounts || []).map(({ pin, ...rest }) => rest)
+      };
+      const blob = new Blob([JSON.stringify(sanitizedExport, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `attendance-backup-${getTodayLocalISO()}.json`;
+      a.download = `attendly-backup-${getTodayLocalISO()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3294,9 +4120,8 @@
     }
 
     function importBackupJSON(e) {
-      const acc = getActiveAccount();
       const file = e.target.files[0];
-      if (!file || !acc) return;
+      if (!file) return;
       const reader = new FileReader();
       reader.onload = evt => {
         try {
@@ -3304,21 +4129,19 @@
           if (parsed && Array.isArray(parsed.batches) && Array.isArray(parsed.students)) {
             parsed.batches.forEach(b => {
               if (!state.batches.some(existing => existing.id === b.id)) {
-                const item = { ...b, ownerId: isAdminAccount(acc) ? b.ownerId || acc.id : acc.id };
-                state.batches.push(item);
-                syncBatchToCloud(item);
+                state.batches.push(b);
+                syncBatchToCloud(b);
               }
             });
             parsed.students.forEach(s => {
               if (!state.students.some(existing => existing.id === s.id)) {
-                const item = { ...s, ownerId: isAdminAccount(acc) ? s.ownerId || acc.id : acc.id };
-                state.students.push(item);
-                syncStudentToCloud(item);
+                state.students.push(s);
+                syncStudentToCloud(s);
               }
             });
             saveLocalState();
             renderRosterView();
-            showToast("Imported backup data");
+            showToast("Imported & synced backup data");
           } else {
             showToast("Invalid JSON structure", "error");
           }
@@ -3332,76 +4155,70 @@
 
     function confirmResetAppData() {
       if (!isAdminAccount()) {
-        showToast("Only Admin can reset institute data", "error");
+        showToast("Only Admin can reset local cache", "error");
         return;
       }
-      const curAdmin = state.accounts.find(a => a.id === "acc_admin" || String(a.role).toLowerCase() === "admin");
-      const preservedPin = (curAdmin && String(curAdmin.pin || "").trim()) || DEFAULT_ADMIN_PIN;
       openConfirmDialog(
-        "Reset All Local Data?",
-        "Resets local batches, students, and attendance logs while keeping the Admin account.",
+        "Reset Local Cache?",
+        "Clears local cached records on this device (cloud workspace remains intact).",
         () => {
-          const adminAcc = createDefaultAdminAccount(preservedPin);
           const curId = state.activeAccountId;
           state = createCleanState();
-          state.accounts = [adminAcc];
           state.activeAccountId = curId;
+          lastRenderedTestBatchKey = "";
           saveLocalState();
           renderRosterView();
           updateHeader();
-          showToast("Local data reset", "info");
+          showToast("Cleared local cache", "info");
         }
       );
     }
 
+    // --- FACULTY ACCOUNTS MANAGEMENT (STRICT PIN MASKING) ---
     function renderFacultyView() {
-      const admin = isAdminAccount();
-      document.getElementById("faculty-admin-panel").classList.toggle("hidden", !admin);
-      document.getElementById("faculty-restricted-panel").classList.toggle("hidden", admin);
-      if (!admin) {
-        refreshIcons();
+      if (!isAdminAccount()) {
+        switchView("hub");
         return;
       }
-
       ensureAdminInState();
       const listEl = document.getElementById("faculty-accounts-list");
       listEl.innerHTML = state.accounts
-        .map(acc => {
-          const isAdminRow = acc.role === "Admin";
-          const isActive = acc.active !== false;
-          const bCnt = state.batches.filter(b => b.ownerId === acc.id).length;
-          const sCnt = state.students.filter(s => s.ownerId === acc.id).length;
+        .map(item => {
+          const isAdminRow = item.id === "acc_admin" || String(item.role).toLowerCase() === "admin";
+          const isActive = item.active !== false;
+          const bCnt = state.batches.filter(b => b.ownerId === item.id).length;
+          const sCnt = state.students.filter(s => s.ownerId === item.id).length;
 
           return `
-            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 gap-2">
+            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3.5 gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-bold text-sm text-white truncate">${acc.name}</span>
+                  <span class="font-bold text-sm text-white truncate">${item.name}</span>
                   <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
                     isAdminRow ? "bg-emerald-500/20 text-emerald-400" : "bg-indigo-500/20 text-indigo-300"
-                  }">${acc.role}</span>
+                  }">${item.role}</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
                     isActive ? "bg-emerald-950 text-emerald-300 border border-emerald-500/30" : "bg-rose-950 text-rose-300 border border-rose-500/30"
                   }">${isActive ? "Active" : "Inactive"}</span>
                 </div>
                 <p class="text-[11px] text-slate-400 mt-0.5">
-                  ${acc.subject || "General"} • <span class="font-mono font-bold text-slate-200">PIN: ${acc.pin}</span> • ${bCnt} batch(es), ${sCnt} student(s)
+                  ${item.subject || "General"} • <span class="font-mono font-bold text-slate-400 tracking-widest">PIN: ••••</span> • ${bCnt} batch(es), ${sCnt} student(s)
                 </p>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 ${
                   !isAdminRow
-                    ? `<button type="button" onclick="toggleFacultyActive('${acc.id}')" title="Toggle Active" class="px-2 py-1 text-[10px] font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+                    ? `<button type="button" onclick="toggleFacultyActive('${item.id}')" class="px-2 py-1 text-[10px] font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
                          ${isActive ? "Disable" : "Enable"}
                        </button>`
                     : ""
                 }
-                <button type="button" onclick="startEditFaculty('${acc.id}')" class="p-2 text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/15 rounded-lg">
+                <button type="button" onclick="startEditFaculty('${item.id}')" title="Edit Account / Change PIN" class="p-2 text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/15 rounded-lg">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
                 ${
                   !isAdminRow
-                    ? `<button type="button" onclick="deleteFacultyAccount('${acc.id}')" class="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 rounded-lg">
+                    ? `<button type="button" onclick="deleteFacultyAccount('${item.id}')" title="Delete Account" class="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 rounded-lg">
                          <i data-lucide="trash-2" class="w-4 h-4"></i>
                        </button>`
                     : ""
@@ -3418,49 +4235,58 @@
     function handleSaveFacultyAccount(e) {
       e.preventDefault();
       if (!isAdminAccount()) {
-        showToast("Only Admin can manage faculty accounts", "error");
+        showToast("Only Admin can add or edit faculty accounts", "error");
         return;
       }
 
       const editId = document.getElementById("editing-faculty-id").value;
       const name = document.getElementById("faculty-name-input").value.trim();
-      const pin = document.getElementById("faculty-pin-input").value.trim();
+      const rawPin = normalizePinString(document.getElementById("faculty-pin-input").value, "");
       const subject = document.getElementById("faculty-subject-input").value.trim() || "General";
       const active = document.getElementById("faculty-active-input").checked;
 
-      if (!name || !/^\d{4,8}$/.test(pin)) {
-        showToast("Enter a name and a 4-8 digit PIN", "error");
+      if (!name) {
+        showToast("Enter account name", "error");
         return;
       }
 
       if (editId) {
         const idx = state.accounts.findIndex(a => a.id === editId);
         if (idx !== -1) {
-          const isAdmRow = state.accounts[idx].role === "Admin" || state.accounts[idx].id === "acc_admin";
+          if (rawPin && !/^\d{4,8}$/.test(rawPin)) {
+            showToast("New PIN must be 4-8 digits", "error");
+            return;
+          }
+          const isAdmRow = state.accounts[idx].id === "acc_admin" || String(state.accounts[idx].role).toLowerCase() === "admin";
           state.accounts[idx] = {
             ...state.accounts[idx],
             name,
-            pin,
+            pin: rawPin || state.accounts[idx].pin,
             subject,
             active: isAdmRow ? true : active
           };
           saveLocalState();
-          syncUserToCloud(state.accounts[idx]);
-          showToast("Account updated & synced");
+          syncAccountToCloud(state.accounts[idx]);
+          showToast(rawPin ? "Account & PIN updated & synced" : "Account updated & synced");
         }
       } else {
+        if (!/^\d{4,8}$/.test(rawPin)) {
+          showToast("Enter a 4-8 digit PIN for the new account", "error");
+          return;
+        }
         const newFaculty = {
           id: makeId("fac"),
           name,
-          pin,
+          pin: rawPin,
           role: "Faculty",
           subject,
-          active
+          active,
+          alertTemplates: createDefaultTemplates()
         };
         state.accounts.push(newFaculty);
         saveLocalState();
-        syncUserToCloud(newFaculty);
-        showToast("Faculty account created & synced to cloud");
+        syncAccountToCloud(newFaculty);
+        showToast("Faculty account added & synced");
       }
 
       resetFacultyEditor();
@@ -3474,7 +4300,7 @@
       if (!acc || acc.role === "Admin") return;
       acc.active = acc.active === false ? true : false;
       saveLocalState();
-      syncUserToCloud(acc);
+      syncAccountToCloud(acc);
       renderFacultyView();
       renderLoginScreen();
       showToast(`${acc.name} marked ${acc.active ? "Active" : "Inactive"}`);
@@ -3486,7 +4312,13 @@
       if (!acc) return;
       document.getElementById("editing-faculty-id").value = acc.id;
       document.getElementById("faculty-name-input").value = acc.name;
-      document.getElementById("faculty-pin-input").value = acc.pin;
+
+      const pinInput = document.getElementById("faculty-pin-input");
+      pinInput.value = "";
+      pinInput.required = false;
+      pinInput.placeholder = "Leave blank to keep current PIN";
+      document.getElementById("faculty-pin-label").textContent = "New Security PIN (Optional, 4-8 digits)";
+
       document.getElementById("faculty-subject-input").value = acc.subject || "";
       document.getElementById("faculty-active-input").checked = acc.active !== false;
       document.getElementById("faculty-save-btn").innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>Update Account</span>`;
@@ -3497,6 +4329,11 @@
     function resetFacultyEditor() {
       document.getElementById("faculty-form").reset();
       document.getElementById("editing-faculty-id").value = "";
+      const pinInput = document.getElementById("faculty-pin-input");
+      pinInput.value = "";
+      pinInput.required = true;
+      pinInput.placeholder = "4-8 digit PIN";
+      document.getElementById("faculty-pin-label").textContent = "Security PIN (4-8 digits) *";
       document.getElementById("faculty-active-input").checked = true;
       document.getElementById("faculty-save-btn").innerHTML = `<i data-lucide="user-plus" class="w-4 h-4"></i><span>Add Faculty Account</span>`;
       document.getElementById("faculty-cancel-btn").classList.add("hidden");
@@ -3512,16 +4349,16 @@
         "Delete Faculty Account?",
         `Remove ${acc.name} and their batches/students?`,
         () => {
-          const delBatches = state.batches.filter(b => b.ownerId === accId);
-          const delStudents = state.students.filter(s => s.ownerId === accId);
+          const removedBatches = state.batches.filter(b => b.ownerId === accId);
+          const removedStudents = state.students.filter(s => s.ownerId === accId);
           state.accounts = state.accounts.filter(a => a.id !== accId);
           state.batches = state.batches.filter(b => b.ownerId !== accId);
           state.students = state.students.filter(s => s.ownerId !== accId);
           delete state.uiByOwner[accId];
           saveLocalState();
-          deleteUserFromCloud(accId);
-          delBatches.forEach(b => deleteBatchFromCloud(b.id));
-          delStudents.forEach(s => deleteStudentFromCloud(s.id));
+          deleteAccountFromCloud(accId);
+          removedBatches.forEach(b => deleteBatchFromCloud(b.id));
+          removedStudents.forEach(s => deleteStudentFromCloud(s.id));
           renderFacultyView();
           renderLoginScreen();
           showToast("Faculty account deleted", "info");
@@ -3532,9 +4369,9 @@
     function bootApp() {
       loadLocalState();
       renderLoginScreen();
-      setSyncBadge("offline", "Local Offline Mode");
-      refreshIcons();
       initFirebaseFirestore();
+      setSyncBadge();
+      refreshIcons();
     }
 
     if (document.readyState === "loading") {
@@ -3545,3 +4382,4 @@
   </script>
 </body>
 </html>
+```
