@@ -1652,8 +1652,11 @@
             authClient
               .signInAnonymously()
               .catch(err => {
-                const reason = formatFirebaseErrorReason(err);
-                setSyncBadge("error", "Auth Blocked", reason);
+                           const reason = formatFirebaseErrorReason(err) || err?.code || err?.message || String(err);
+            setSyncBadge("error", reason, reason);
+
+
+
               });
           } else if (authClient.currentUser) {
             attachWorkspaceListeners();
