@@ -319,7 +319,7 @@
           </div>
           <div>
             <h3 class="font-bold text-sm text-white">Faculty Accounts</h3>
-            <p id="hub-faculty-permission-note" class="text-xs text-slate-400 mt-0.5">Manage accounts and update masked security PINs</p>
+            <p id="hub-faculty-permission-note" class="text-xs text-slate-400 mt-0.5">Manage accounts, view/reset PINs (Admin only)</p>
           </div>
         </button>
       </div>
@@ -786,7 +786,7 @@
       </div>
     </section>
 
-    <!-- VIEW E: TESTS & MARKSHEETS (BATCH SELECTION, NON-DESTRUCTIVE MULTI-DIGIT INPUT, CLEAN MARKSHEET) -->
+    <!-- VIEW E: TESTS & MARKSHEETS -->
     <section id="view-tests" class="hidden p-4 space-y-4 animate-fade-in">
       <div class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -933,19 +933,29 @@
       </div>
     </section>
 
-    <!-- VIEW F: FACULTY ACCOUNTS & MASKED PIN MANAGEMENT -->
+    <!-- VIEW F: FACULTY ACCOUNTS & ADMIN PIN MANAGEMENT -->
     <section id="view-faculty" class="hidden p-4 space-y-4 animate-fade-in">
       <div class="bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-800 space-y-4">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
               <i data-lucide="user-cog" class="w-5 h-5"></i>
             </div>
             <div>
               <h2 class="font-bold text-base text-white">Faculty Accounts</h2>
-              <p class="text-xs text-slate-400">Syncs to Firestore • All PINs are masked</p>
+              <p class="text-xs text-slate-400">Syncs to Firestore • Admin can view or update PINs</p>
             </div>
           </div>
+
+          <button
+            type="button"
+            id="toggle-admin-pins-btn"
+            onclick="toggleAdminRevealAllPins()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-bold transition"
+          >
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+            <span id="toggle-admin-pins-label">Show All PINs</span>
+          </button>
         </div>
 
         <form id="faculty-form" onsubmit="handleSaveFacultyAccount(event)" class="space-y-2.5">
@@ -1261,10 +1271,6 @@
   </div>
 
   <script>
-    /**
-     * Core configuration constants for Firebase Firestore sync and local caching.
-     * Existing records in Firestore and localStorage are preserved non-destructively.
-     */
     const DEFAULT_WORKSPACE_ID = "institute_main";
     const DEFAULT_ADMIN_PIN = "9753";
     const STORAGE_KEY = "attendly_coaching_state_v4";
@@ -1288,7 +1294,9 @@
     let authClient = null;
     let cloudUnsubscribers = [];
     let isApplyingRemoteSnapshot = false;
-    let syncStatus = { state: "connecting", label: "Connecting..." };
+    let syncStatus = { state: "connecting", label: "Connecting...", detail: "" };
+    let adminRevealAllPins = false;
+    let revealedPinAccountIds = new Set();
 
     function hasValidFirebaseConfig(cfg) {
       return Boolean(
@@ -1312,9 +1320,6 @@
       };
     }
 
-    /**
-     * Normalizes per-account templates while accepting both new and legacy placeholder styles.
-     */
     function normalizeAccountTemplates(rawTpl) {
       const def = createDefaultTemplates();
       if (!rawTpl || typeof rawTpl !== "object") return def;
@@ -1510,9 +1515,6 @@
       return Boolean(acc && (acc.id === "acc_admin" || String(acc.role || "").toLowerCase() === "admin"));
     }
 
-    /**
-     * Loads local state safely while keeping any existing accounts, batches, students, logs, and tests intact.
-     */
     function loadLocalState() {
       try {
         const savedWs = localStorage.getItem(WORKSPACE_STORAGE_KEY);
@@ -1550,8 +1552,26 @@
     }
 
     // --- FIREBASE FIRESTORE LIVE SYNC ---
-    function setSyncBadge(stateCode = syncStatus.state, label = syncStatus.label) {
-      syncStatus = { state: stateCode, label };
+    function formatFirebaseErrorReason(err) {
+      const code = String((err && err.code) || "");
+      const msg = String((err && err.message) || "");
+      if (code.includes("unauthorized-domain")) {
+        return "Add shaurya06090-glitch.github.io in Firebase Auth -> Authorized domains";
+      }
+      if (code.includes("api-key-not-valid")) {
+        return "Firebase API key rejected — check Project Settings -> Web App config";
+      }
+      if (code.includes("operation-not-allowed")) {
+        return "Enable Anonymous sign-in in Firebase Auth -> Sign-in method";
+      }
+      if (code.includes("permission-denied")) {
+        return "Firestore rules denied request (verify Auth + /institutes rules published)";
+      }
+      return code || msg || "Connection failed";
+    }
+
+    function setSyncBadge(stateCode = syncStatus.state, label = syncStatus.label, detail = syncStatus.detail) {
+      syncStatus = { state: stateCode, label, detail: detail || "" };
       const isOnline = stateCode === "connected";
       const isErr = stateCode === "error";
       const dotColor = isOnline ? "bg-emerald-400" : isErr ? "bg-rose-400" : "bg-amber-400";
@@ -1566,6 +1586,7 @@
       if (loginText) loginText.textContent = label;
       if (loginPill) {
         loginPill.className = `inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-900 ${textColor} border border-slate-800`;
+        loginPill.title = detail || label;
       }
       if (loginWs) loginWs.textContent = activeWorkspaceId;
 
@@ -1576,11 +1597,14 @@
       if (hdrText) hdrText.textContent = isOnline ? "Synced" : isErr ? "Sync Err" : "Syncing";
       if (hdrPill) {
         hdrPill.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950 border border-slate-800 ${textColor} shrink-0`;
+        hdrPill.title = detail || label;
       }
 
       const hubCloudNote = document.getElementById("hub-cloud-status-note");
       if (hubCloudNote) {
-        hubCloudNote.textContent = `Workspace: ${activeWorkspaceId} • ${label}`;
+        hubCloudNote.textContent = detail
+          ? `${detail}`
+          : `Workspace: ${activeWorkspaceId} • ${label}`;
       }
     }
 
@@ -1603,7 +1627,7 @@
       if (!window.firebase || !hasValidFirebaseConfig(EMBEDDED_FIREBASE_CONFIG)) {
         db = null;
         authClient = null;
-        setSyncBadge("error", "Firebase SDK Unavailable");
+        setSyncBadge("error", "SDK Unavailable", "Firebase scripts failed to load");
         return null;
       }
 
@@ -1613,24 +1637,33 @@
           : window.firebase.initializeApp(EMBEDDED_FIREBASE_CONFIG);
         authClient = window.firebase.auth ? window.firebase.auth(app) : null;
         db = window.firebase.firestore(app);
-        setSyncBadge("connecting", "Connecting Cloud...");
+        setSyncBadge("connecting", "Connecting Cloud...", "Authenticating with Firebase...");
 
-        const startListeners = () => {
-          attachWorkspaceListeners();
-        };
+        if (authClient) {
+          const unsubAuth = authClient.onAuthStateChanged(user => {
+            if (user) {
+              attachWorkspaceListeners();
+            }
+          });
+          cloudUnsubscribers.push(unsubAuth);
 
-        if (authClient && typeof authClient.signInAnonymously === "function") {
-          authClient
-            .signInAnonymously()
-            .then(() => startListeners())
-            .catch(() => startListeners());
+          if (!authClient.currentUser && typeof authClient.signInAnonymously === "function") {
+            authClient
+              .signInAnonymously()
+              .catch(err => {
+                const reason = formatFirebaseErrorReason(err);
+                setSyncBadge("error", "Auth Blocked", reason);
+              });
+          } else if (authClient.currentUser) {
+            attachWorkspaceListeners();
+          }
         } else {
-          startListeners();
+          attachWorkspaceListeners();
         }
         return db;
       } catch (err) {
         db = null;
-        setSyncBadge("error", "Cloud Init Error");
+        setSyncBadge("error", "Cloud Init Error", formatFirebaseErrorReason(err));
         return null;
       }
     }
@@ -1648,13 +1681,13 @@
       if (currentView === "faculty") renderFacultyView();
     }
 
-    /**
-     * Merges remote Firestore collections into state without overwriting local edits when remote is empty.
-     */
     function attachWorkspaceListeners() {
       const wsRef = getWorkspaceDocRef();
       if (!wsRef) return;
-      detachCloudListeners();
+
+      const handleListenerError = err => {
+        setSyncBadge("error", "Sync Err", formatFirebaseErrorReason(err));
+      };
 
       const unsubMeta = wsRef.onSnapshot(
         snap => {
@@ -1667,119 +1700,134 @@
             } else {
               syncWorkspaceMetaToCloud();
             }
-            setSyncBadge("connected", "Cloud Synced");
+            setSyncBadge("connected", "Cloud Synced", `Workspace: ${activeWorkspaceId} • Live Firestore connected`);
             refreshActiveViewAfterRemoteSync();
           } finally {
             isApplyingRemoteSnapshot = false;
           }
         },
-        () => setSyncBadge("error", "Sync Paused")
+        handleListenerError
       );
 
-      const unsubAccounts = wsRef.collection("accounts").onSnapshot(snap => {
-        isApplyingRemoteSnapshot = true;
-        try {
-          if (!snap.empty) {
-            const remoteMap = new Map();
-            snap.docs.forEach(d => remoteMap.set(d.id, { id: d.id, ...(d.data() || {}) }));
-            const localMap = new Map((state.accounts || []).map(a => [a.id, a]));
-            localMap.forEach((localAcc, id) => {
-              if (!remoteMap.has(id)) remoteMap.set(id, localAcc);
-            });
-            state.accounts = Array.from(remoteMap.values());
-            ensureAdminInState();
-            saveLocalState();
-            refreshActiveViewAfterRemoteSync();
-          } else {
-            ensureAdminInState();
-            state.accounts.forEach(acc => syncAccountToCloud(acc));
+      const unsubAccounts = wsRef.collection("accounts").onSnapshot(
+        snap => {
+          isApplyingRemoteSnapshot = true;
+          try {
+            if (!snap.empty) {
+              const remoteMap = new Map();
+              snap.docs.forEach(d => remoteMap.set(d.id, { id: d.id, ...(d.data() || {}) }));
+              const localMap = new Map((state.accounts || []).map(a => [a.id, a]));
+              localMap.forEach((localAcc, id) => {
+                if (!remoteMap.has(id)) remoteMap.set(id, localAcc);
+              });
+              state.accounts = Array.from(remoteMap.values());
+              ensureAdminInState();
+              saveLocalState();
+              refreshActiveViewAfterRemoteSync();
+            } else {
+              ensureAdminInState();
+              state.accounts.forEach(acc => syncAccountToCloud(acc));
+            }
+          } finally {
+            isApplyingRemoteSnapshot = false;
           }
-        } finally {
-          isApplyingRemoteSnapshot = false;
-        }
-      });
+        },
+        handleListenerError
+      );
 
-      const unsubBatches = wsRef.collection("batches").onSnapshot(snap => {
-        isApplyingRemoteSnapshot = true;
-        try {
-          if (!snap.empty) {
-            state.batches = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
-            saveLocalState();
-            refreshActiveViewAfterRemoteSync();
-          } else if (state.batches.length > 0) {
-            state.batches.forEach(syncBatchToCloud);
+      const unsubBatches = wsRef.collection("batches").onSnapshot(
+        snap => {
+          isApplyingRemoteSnapshot = true;
+          try {
+            if (!snap.empty) {
+              state.batches = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+              saveLocalState();
+              refreshActiveViewAfterRemoteSync();
+            } else if (state.batches.length > 0) {
+              state.batches.forEach(syncBatchToCloud);
+            }
+          } finally {
+            isApplyingRemoteSnapshot = false;
           }
-        } finally {
-          isApplyingRemoteSnapshot = false;
-        }
-      });
+        },
+        handleListenerError
+      );
 
-      const unsubStudents = wsRef.collection("students").onSnapshot(snap => {
-        isApplyingRemoteSnapshot = true;
-        try {
-          if (!snap.empty) {
-            state.students = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
-            saveLocalState();
-            refreshActiveViewAfterRemoteSync();
-          } else if (state.students.length > 0) {
-            state.students.forEach(syncStudentToCloud);
+      const unsubStudents = wsRef.collection("students").onSnapshot(
+        snap => {
+          isApplyingRemoteSnapshot = true;
+          try {
+            if (!snap.empty) {
+              state.students = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+              saveLocalState();
+              refreshActiveViewAfterRemoteSync();
+            } else if (state.students.length > 0) {
+              state.students.forEach(syncStudentToCloud);
+            }
+          } finally {
+            isApplyingRemoteSnapshot = false;
           }
-        } finally {
-          isApplyingRemoteSnapshot = false;
-        }
-      });
+        },
+        handleListenerError
+      );
 
-      const unsubLogs = wsRef.collection("logs").onSnapshot(snap => {
-        isApplyingRemoteSnapshot = true;
-        try {
-          if (!snap.empty) {
-            const nextHistory = { ...(state.historyBySession || {}) };
-            const nextAtt = { ...(state.attendanceBySession || {}) };
-            const nextSent = { ...(state.sentAlertsBySession || {}) };
-            snap.docs.forEach(d => {
-              const rec = d.data() || {};
-              const key = rec.sessionKey || d.id;
-              nextHistory[key] = { ...rec, sessionKey: key };
-              if (Array.isArray(rec.entries)) {
-                const map = {};
-                rec.entries.forEach(e => {
-                  if (e && e.studentId) map[e.studentId] = e.status;
-                });
-                nextAtt[key] = map;
-              }
-              if (rec.sentAlerts && typeof rec.sentAlerts === "object") {
-                nextSent[key] = rec.sentAlerts;
-              }
-            });
-            state.historyBySession = nextHistory;
-            state.attendanceBySession = nextAtt;
-            state.sentAlertsBySession = nextSent;
-            saveLocalState();
-            refreshActiveViewAfterRemoteSync();
+      const unsubLogs = wsRef.collection("logs").onSnapshot(
+        snap => {
+          isApplyingRemoteSnapshot = true;
+          try {
+            if (!snap.empty) {
+              const nextHistory = { ...(state.historyBySession || {}) };
+              const nextAtt = { ...(state.attendanceBySession || {}) };
+              const nextSent = { ...(state.sentAlertsBySession || {}) };
+              snap.docs.forEach(d => {
+                const rec = d.data() || {};
+                const key = rec.sessionKey || d.id;
+                nextHistory[key] = { ...rec, sessionKey: key };
+                if (Array.isArray(rec.entries)) {
+                  const map = {};
+                  rec.entries.forEach(e => {
+                    if (e && e.studentId) map[e.studentId] = e.status;
+                  });
+                  nextAtt[key] = map;
+                }
+                if (rec.sentAlerts && typeof rec.sentAlerts === "object") {
+                  nextSent[key] = rec.sentAlerts;
+                }
+              });
+              state.historyBySession = nextHistory;
+              state.attendanceBySession = nextAtt;
+              state.sentAlertsBySession = nextSent;
+              saveLocalState();
+              refreshActiveViewAfterRemoteSync();
+            }
+          } finally {
+            isApplyingRemoteSnapshot = false;
           }
-        } finally {
-          isApplyingRemoteSnapshot = false;
-        }
-      });
+        },
+        handleListenerError
+      );
 
-      const unsubTests = wsRef.collection("testMarksheets").onSnapshot(snap => {
-        isApplyingRemoteSnapshot = true;
-        try {
-          if (!snap.empty) {
-            const nextTests = { ...(state.testsByKey || {}) };
-            snap.docs.forEach(d => {
-              const rec = d.data() || {};
-              const key = rec.testKey || d.id;
-              nextTests[key] = { ...rec, testKey: key };
-            });
-            state.testsByKey = nextTests;
-            saveLocalState();
-            refreshActiveViewAfterRemoteSync();
+      const unsubTests = wsRef.collection("testMarksheets").onSnapshot(
+        snap => {
+          isApplyingRemoteSnapshot = true;
+          try {
+            if (!snap.empty) {
+              const nextTests = { ...(state.testsByKey || {}) };
+              snap.docs.forEach(d => {
+                const rec = d.data() || {};
+                const key = rec.testKey || d.id;
+                nextTests[key] = { ...rec, testKey: key };
+              });
+              state.testsByKey = nextTests;
+              saveLocalState();
+              refreshActiveViewAfterRemoteSync();
+            }
+          } finally {
+            isApplyingRemoteSnapshot = false;
           }
-        } finally {
-          isApplyingRemoteSnapshot = false;
-        }
-      });
+        },
+        handleListenerError
+      );
 
       cloudUnsubscribers.push(unsubMeta, unsubAccounts, unsubBatches, unsubStudents, unsubLogs, unsubTests);
     }
@@ -1908,7 +1956,7 @@
       document.getElementById("cloud-institute-input").value = state.instituteName || "Coaching Institute";
       document.getElementById("cloud-workspace-input").value = activeWorkspaceId || DEFAULT_WORKSPACE_ID;
       document.getElementById("cloud-status-detail").textContent =
-        `Project: ${EMBEDDED_FIREBASE_CONFIG.projectId} • Status: ${syncStatus.label}`;
+        `Project: ${EMBEDDED_FIREBASE_CONFIG.projectId} • Status: ${syncStatus.label}${syncStatus.detail ? " (" + syncStatus.detail + ")" : ""}`;
       document.getElementById("cloud-modal").classList.remove("hidden");
       refreshIcons();
     }
@@ -2072,6 +2120,9 @@
 
       account.pin = expectedPin;
       state.activeAccountId = account.id;
+      adminRevealAllPins = false;
+      revealedPinAccountIds.clear();
+
       const ui = getOwnerUiState();
       const batches = getVisibleBatches(isAdminAccount(account) ? state.adminInspectOwnerId : null);
       if (!batches.some(b => b.id === ui.batchId)) {
@@ -2095,6 +2146,8 @@
     }
 
     function lockApp() {
+      adminRevealAllPins = false;
+      revealedPinAccountIds.clear();
       closeCloudModal();
       closeAlertsModal();
       closeTestMarksheetModal();
@@ -2210,7 +2263,7 @@
       const hubFacBtn = document.getElementById("hub-faculty-card-btn");
       if (hubFacBtn) hubFacBtn.classList.toggle("hidden", !admin);
       document.getElementById("hub-faculty-permission-note").textContent =
-        `${facCount} faculty account(s) • Manage masked security PINs`;
+        `${facCount} faculty account(s) • View or reset security PINs`;
       document.getElementById("hub-configure-cloud-btn").classList.toggle("hidden", !admin);
     }
 
@@ -2573,9 +2626,6 @@
       return `${studentName} -: ${trimmed}/${maxVal}`;
     }
 
-    /**
-     * Builds the full class marksheet cleanly without any comparison header line.
-     */
     function buildFullMarksheetText(draft, batchObj, roster) {
       const testTitle = (draft.testName || "Test").trim() || "Test";
       const subjectTitle = (draft.subject || (batchObj && batchObj.subject) || "Subject").trim() || "Subject";
@@ -2663,10 +2713,6 @@
       }
     }
 
-    /**
-     * Non-destructive input handler: updates state and preview without re-rendering inputs
-     * so mobile keyboards stay open across multi-digit entries such as "18".
-     */
     function onStudentScoreChange(studentId, inputEl) {
       const draft = getOwnerTestUiState();
       if (!draft.scores) draft.scores = {};
@@ -4101,7 +4147,6 @@
     function exportBackupJSON() {
       const acc = getActiveAccount();
       if (!acc) return;
-      // Strip PINs from exported backup JSON
       const sanitizedExport = {
         ...state,
         accounts: (state.accounts || []).map(({ pin, ...rest }) => rest)
@@ -4173,13 +4218,45 @@
       );
     }
 
-    // --- FACULTY ACCOUNTS MANAGEMENT (STRICT PIN MASKING) ---
+    // --- FACULTY ACCOUNTS MANAGEMENT (ADMIN CAN VIEW/TOGGLE PINs) ---
+    function toggleAdminRevealAllPins() {
+      if (!isAdminAccount()) return;
+      adminRevealAllPins = !adminRevealAllPins;
+      if (!adminRevealAllPins) {
+        revealedPinAccountIds.clear();
+      }
+      renderFacultyView();
+    }
+
+    function toggleSingleAccountPinReveal(accId) {
+      if (!isAdminAccount()) return;
+      if (adminRevealAllPins) {
+        adminRevealAllPins = false;
+        state.accounts.forEach(a => {
+          if (a.id !== accId) revealedPinAccountIds.add(a.id);
+        });
+      } else if (revealedPinAccountIds.has(accId)) {
+        revealedPinAccountIds.delete(accId);
+      } else {
+        revealedPinAccountIds.add(accId);
+      }
+      renderFacultyView();
+    }
+
     function renderFacultyView() {
       if (!isAdminAccount()) {
         switchView("hub");
         return;
       }
       ensureAdminInState();
+
+      const toggleAllBtn = document.getElementById("toggle-admin-pins-btn");
+      if (toggleAllBtn) {
+        toggleAllBtn.innerHTML = adminRevealAllPins
+          ? `<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>Hide All PINs</span>`
+          : `<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Show All PINs</span>`;
+      }
+
       const listEl = document.getElementById("faculty-accounts-list");
       listEl.innerHTML = state.accounts
         .map(item => {
@@ -4187,6 +4264,8 @@
           const isActive = item.active !== false;
           const bCnt = state.batches.filter(b => b.ownerId === item.id).length;
           const sCnt = state.students.filter(s => s.ownerId === item.id).length;
+          const isPinShown = adminRevealAllPins || revealedPinAccountIds.has(item.id);
+          const displayedPin = isPinShown ? (item.pin || "••••") : "••••";
 
           return `
             <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3.5 gap-2">
@@ -4200,9 +4279,22 @@
                     isActive ? "bg-emerald-950 text-emerald-300 border border-emerald-500/30" : "bg-rose-950 text-rose-300 border border-rose-500/30"
                   }">${isActive ? "Active" : "Inactive"}</span>
                 </div>
-                <p class="text-[11px] text-slate-400 mt-0.5">
-                  ${item.subject || "General"} • <span class="font-mono font-bold text-slate-400 tracking-widest">PIN: ••••</span> • ${bCnt} batch(es), ${sCnt} student(s)
-                </p>
+                <div class="text-[11px] text-slate-400 mt-1 flex items-center gap-1.5 flex-wrap">
+                  <span>${item.subject || "General"} •</span>
+                  <span class="inline-flex items-center gap-1 font-mono font-bold ${isPinShown ? "text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-1.5 py-0.5 rounded" : "text-slate-300 tracking-widest"}">
+                    PIN: ${displayedPin}
+                  </span>
+                  <button
+                    type="button"
+                    onclick="toggleSingleAccountPinReveal('${item.id}')"
+                    title="${isPinShown ? "Hide PIN" : "Reveal PIN"}"
+                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 text-[10px] font-bold"
+                  >
+                    <i data-lucide="${isPinShown ? "eye-off" : "eye"}" class="w-3 h-3"></i>
+                    <span>${isPinShown ? "Hide" : "View"}</span>
+                  </button>
+                  <span>• ${bCnt} batch(es), ${sCnt} student(s)</span>
+                </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 ${
@@ -4381,4 +4473,3 @@
   </script>
 </body>
 </html>
-
