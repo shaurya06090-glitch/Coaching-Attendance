@@ -2036,6 +2036,10 @@
               });
               saveLocalState();
               isApplyingRemoteSnapshot = false;
+              if (state.activeAccountId && currentView === "tests") {
+                renderTestMarksEditor();
+                renderSavedTestsList();
+              }
             },
             onListenerErr
           )
@@ -2961,23 +2965,48 @@
                 </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
-                ${entries
-                  .map(
-                    e => `
-                    <div class="flex items-center justify-between bg-slate-950 border border-slate-800/80 rounded-xl px-3 py-1.5 text-xs">
-                      <span class="text-slate-200 truncate">${escapeHtml(e.studentName)}</span>
-                      <span class="font-bold uppercase text-[10px] ${
-                        e.status === "present"
-                          ? "text-emerald-400"
-                          : e.status === "absent"
-                          ? "text-rose-400"
-                          : e.status === "late"
-                          ? "text-amber-400"
-                          : "text-slate-500"
-                      }">${escapeHtml(e.status)}</span>
-                    </div>`
-                  )
-                  .join("")}
+                ${
+                  entries.length > 0
+                    ? entries
+                        .map(e => {
+                          const linkedStu = e.studentId ? state.students.find(s => s.id === e.studentId) : null;
+                          const resolvedName =
+                            (e.studentName && String(e.studentName).trim()) ||
+                            (e.name && String(e.name).trim()) ||
+                            (linkedStu && linkedStu.name) ||
+                            "Student";
+                          const resolvedRoll = (e.roll || (linkedStu && linkedStu.roll) || "").trim();
+                          const resolvedPhone = (e.parentPhone || (linkedStu && linkedStu.parentPhone) || "").trim();
+                          const statusLower = String(e.status || "unmarked").toLowerCase();
+                          const statusBadgeCls =
+                            statusLower === "present"
+                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                              : statusLower === "absent"
+                              ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                              : statusLower === "late"
+                              ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                              : "bg-slate-800 text-slate-400 border border-slate-700";
+
+                          return `
+                            <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800/80 rounded-xl px-3 py-2 text-xs">
+                              <div class="min-w-0 flex-1">
+                                <div class="font-semibold text-slate-100 break-words">
+                                  ${resolvedRoll ? `<span class="text-emerald-400 font-mono mr-1">#${escapeHtml(resolvedRoll)}</span>` : ""}${escapeHtml(resolvedName)}
+                                </div>
+                                ${
+                                  resolvedPhone
+                                    ? `<div class="text-[10px] text-slate-500 truncate">${escapeHtml(resolvedPhone)}</div>`
+                                    : ""
+                                }
+                              </div>
+                              <span class="font-extrabold uppercase text-[10px] px-2 py-0.5 rounded-lg shrink-0 ${statusBadgeCls}">
+                                ${escapeHtml(statusLower)}
+                              </span>
+                            </div>`;
+                        })
+                        .join("")
+                    : `<div class="col-span-full text-xs text-slate-500 py-2">No student entries match this status filter.</div>`
+                }
               </div>
             </div>
           `;
@@ -3608,6 +3637,7 @@
     }
 
     function renderSavedTestsList() {
+      const acc = getActiveAccount();
       const tests = Object.values(state.testsByKey || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
       document.getElementById("test-saved-count").textContent = tests.length;
       const listEl = document.getElementById("test-saved-list");
@@ -3616,18 +3646,66 @@
         return;
       }
       listEl.innerHTML = tests
-        .map(
-          t => `
-          <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 gap-2">
-            <div>
-              <div class="font-bold text-xs sm:text-sm text-white">${escapeHtml(t.testName)} • ${escapeHtml(t.batchName)}</div>
-              <div class="text-[11px] text-slate-400">${escapeHtml(t.subject)} • ${escapeHtml(t.date)} • Max: ${escapeHtml(t.maxMarks)}</div>
+        .map(t => {
+          const linkedBatch = state.batches.find(b => b.id === t.batchId);
+          const canDeleteTest =
+            Boolean(acc) &&
+            (isAdminAccount(acc) ||
+              (linkedBatch ? canModifyBatch(acc, linkedBatch) : (t.ownerId || t.facultyId) === acc.id));
+
+          return `
+            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(t.testName)} • ${escapeHtml(t.batchName)}</div>
+                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(t.subject)} • ${escapeHtml(t.date)} • Max: ${escapeHtml(t.maxMarks)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="loadSavedTest('${escapeHtml(t.testKey)}')" class="px-3 py-1.5 rounded-xl bg-violet-500/15 text-violet-300 border border-violet-500/30 text-xs font-bold hover:bg-violet-500/25 transition">Open</button>
+                ${
+                  canDeleteTest
+                    ? `<button type="button" onclick="deleteSavedTest('${escapeHtml(t.testKey)}')" title="Delete Test Marksheet" class="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 rounded-xl border border-transparent hover:border-rose-500/30 transition">
+                         <i data-lucide="trash-2" class="w-4 h-4"></i>
+                       </button>`
+                    : ""
+                }
+              </div>
             </div>
-            <button type="button" onclick="loadSavedTest('${escapeHtml(t.testKey)}')" class="px-3 py-1.5 rounded-xl bg-violet-500/15 text-violet-300 border border-violet-500/30 text-xs font-bold">Open</button>
-          </div>
-        `
-        )
+          `;
+        })
         .join("");
+      refreshIcons();
+    }
+
+    function deleteSavedTest(testKey) {
+      const acc = getActiveAccount();
+      const t = state.testsByKey[testKey];
+      if (!t || !acc) return;
+
+      const linkedBatch = state.batches.find(b => b.id === t.batchId);
+      const canDeleteTest =
+        isAdminAccount(acc) ||
+        (linkedBatch ? canModifyBatch(acc, linkedBatch) : (t.ownerId || t.facultyId) === acc.id);
+
+      if (!canDeleteTest) {
+        showToast("Permission denied: you can only delete test marksheets for your own batches", "error");
+        return;
+      }
+
+      openConfirmDialog(
+        "Delete Test Marksheet?",
+        `Delete "${t.testName || "Test"}" (${t.batchName || "Batch"}, ${t.date || ""})? This removes saved marks from local storage and Firestore.`,
+        () => {
+          delete state.testsByKey[testKey];
+          if (state.sentTestByKey && state.sentTestByKey[testKey]) {
+            delete state.sentTestByKey[testKey];
+          }
+          saveLocalState();
+          deleteTestFromCloud(testKey);
+          renderTestMarksEditor();
+          renderSavedTestsList();
+          showToast("Test marksheet deleted", "info");
+        }
+      );
     }
 
     function loadSavedTest(testKey) {
